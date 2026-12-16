@@ -463,6 +463,30 @@ class Test_Readme_Screenshots extends TestCase {
 	}
 
 	/**
+	 * A plugin with WP-CLI subcommands must link the WP-CLI reference on rockfire.nl from its readme, which lists
+	 * the commands without every option.
+	 *
+	 * @return void
+	 */
+	public function test_script_fails_when_the_wp_cli_reference_is_not_linked(): void {
+		$root = $this->make_plugin( array( '1. First' ), array( 'screenshot-1.png' ) );
+		file_put_contents( $root . '/includes/cli/class-command.php', "<?php\n/**\n * Flush.\n *\n * [--all]\n * : Everything.\n *\n * @subcommand flush\n */\n" );
+
+		$result = $this->run_process( array( PHP_BINARY, $root . '/bin/check-readme.php' ), $root );
+
+		$this->assertSame( 1, $result['status'], $result['stdout'] . $result['stderr'] );
+		$this->assertSame( "readme.txt:1 The WP-CLI reference https://rockfire.nl/docs/wp-cli/ is not linked\n", $result['stderr'] );
+
+		$readme = (string) file_get_contents( $root . '/readme.txt' );
+		file_put_contents( $root . '/readme.txt', str_replace( "Yes.\n", "Yes, see the [WP-CLI reference](https://rockfire.nl/docs/wp-cli/).\n", $readme ) );
+
+		$result = $this->run_process( array( PHP_BINARY, $root . '/bin/check-readme.php' ), $root );
+
+		$this->assertSame( 0, $result['status'], $result['stdout'] . $result['stderr'] );
+		$this->assertStringEndsWith( "Readme checks passed.\n", $result['stdout'] );
+	}
+
+	/**
 	 * The readme of the fixture plugin: every field and section the other checks of bin/check-readme.php want,
 	 * and the given captions in the Screenshots section.
 	 *

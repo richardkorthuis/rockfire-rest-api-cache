@@ -10,7 +10,8 @@
  *  (c) Every `rfrac/...` hook is registered in includes/class-hooks.php, and the FAQ links to the hooks reference on
  *      rockfire.nl, which documents every registered hook.
  *  (d) Every `wp rfrac` subcommand is a `@subcommand` of the CLI classes, and every `--option` after it on
- *      the same line is an option of that subcommand.
+ *      the same line is an option of that subcommand. The FAQ links to the WP-CLI reference on rockfire.nl, which
+ *      documents every subcommand with its options.
  *  (e) Every `RFRAC_*` constant and every other `rfrac_*` name (tables, options, cron hooks, cache group)
  *      appears as a string literal in a shipped PHP file.
  *  (f) Every `rfrac-*.php` file name exists in mu-plugin/; every `X-Rfrac-*` header appears in shipped code.
@@ -34,6 +35,11 @@ require __DIR__ . '/lib/distignore.php';
  * The hooks reference the FAQ links to instead of listing every hook.
  */
 const RFRAC_README_HOOKS_REFERENCE = 'https://rockfire.nl/docs/hooks/';
+
+/**
+ * The WP-CLI reference the FAQ links to instead of listing every option.
+ */
+const RFRAC_README_CLI_REFERENCE = 'https://rockfire.nl/docs/wp-cli/';
 require __DIR__ . '/lib/readme.php';
 
 $root     = dirname( __DIR__ );
@@ -265,6 +271,11 @@ foreach ( $readme as $index => $line ) {
 $text = implode( "\n", $readme );
 if ( array() !== $hooks && ! str_contains( $text, RFRAC_README_HOOKS_REFERENCE ) ) {
 	rfrac_readme_fail( 1, 'The hooks reference ' . RFRAC_README_HOOKS_REFERENCE . ' is not linked' );
+}
+
+// (d) The FAQ points to the WP-CLI reference, which documents every subcommand with its options.
+if ( array() !== $cli_options && ! str_contains( $text, RFRAC_README_CLI_REFERENCE ) ) {
+	rfrac_readme_fail( 1, 'The WP-CLI reference ' . RFRAC_README_CLI_REFERENCE . ' is not linked' );
 }
 
 // (h) Word limits of the sections.

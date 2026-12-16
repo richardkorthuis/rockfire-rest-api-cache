@@ -188,16 +188,18 @@ Every hook, with its parameters and examples, is in the [hooks reference](https:
 
 = Which WP-CLI commands are available? =
 
-* `wp rfrac flush --all`, `wp rfrac flush --tag=post:1,post:2`, `wp rfrac flush --route=/wp/v2/posts` and `wp rfrac flush --request-url=https://example.com/wp-json/wp/v2/posts` – flush cached responses. The URL option is named `--request-url` because WP-CLI reserves `--url` for selecting the site.
-* `wp rfrac list` – list cached responses; filter and format with `--route`, `--state`, `--search`, `--per-page`, `--page`, `--fields` and `--format`.
+* `wp rfrac flush` – flush cached responses by tag, route, URL or all of them.
+* `wp rfrac list` – list cached responses.
 * `wp rfrac status` – show the cache status, including whether the must-use file serves early.
 * `wp rfrac prune` – run one maintenance pass.
-* `wp rfrac config get` – show the effective settings and where each value comes from; `--compiled` prints the compiled configuration.
-* `wp rfrac mu install` – install the must-use file, or bring an outdated copy up to date, in the must-use plugins directory of the site. Safe to run on every deploy: a current file is left alone. It writes the file also when `DISALLOW_FILE_MODS` is set, refuses when `RFRAC_DISABLE_MU_INSTALL` is set, and exits with an error when the file cannot be written.
-* `wp rfrac mu remove` – remove the must-use file; the plugin then serves cache hits in fallback mode, on every site of a network.
-* `wp rfrac import-legacy` – import the settings of WP REST Cache and report what became of every value. `wp rfrac import-legacy --dry-run` prints what would happen and saves nothing; `--format` picks the output. The steps are described under "How do I switch from WP REST Cache?" below.
+* `wp rfrac config get` – show the effective settings and where each value comes from.
+* `wp rfrac mu install` – install or update the must-use file, for example from a deploy script. Safe to run on every deploy, and it exits with an error when the file cannot be written.
+* `wp rfrac mu remove` – remove the must-use file.
+* `wp rfrac import-legacy` – import the settings of WP REST Cache (see "How do I switch from WP REST Cache?" below).
 
-On multisite, `wp rfrac flush`, `wp rfrac list` and `wp rfrac prune` accept `--network` to act on every site where the plugin is active. `wp rfrac import-legacy --dry-run --network` does the same for the import, in one WP-CLI process per site, so that each site loads its own plugins.
+On multisite, `flush`, `list`, `prune` and `import-legacy` accept `--network` to act on every site where the plugin is active.
+
+Every command, with its options, examples and exit behavior, is in the [WP-CLI reference](https://rockfire.nl/docs/wp-cli/). `wp help rfrac` shows the options in your terminal.
 
 = Why does a notice appear after I switch a plugin on or off? =
 
