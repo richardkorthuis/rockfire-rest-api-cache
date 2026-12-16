@@ -263,6 +263,7 @@ class Test_Admin_Foundation extends Rfrac_Test_Case {
 		$this->assertSame( 10, has_action( 'admin_notices', array( $admin, 'render_mu_notice' ) ) );
 		$this->assertSame( 10, has_action( 'network_admin_notices', array( $admin, 'render_mu_notice' ) ) );
 		$this->assertSame( 10, has_filter( 'plugin_action_links_' . plugin_basename( RFRAC_FILE ), array( $admin, 'plugin_action_links' ) ) );
+		$this->assertSame( 10, has_filter( 'network_admin_plugin_action_links_' . plugin_basename( RFRAC_FILE ), array( $admin, 'network_plugin_action_links' ) ) );
 		$this->assertSame( 10, has_action( 'admin_notices', array( $admin, 'render_plugin_change_notice' ) ) );
 		$this->assertFalse( has_action( 'network_admin_notices', array( $admin, 'render_plugin_change_notice' ) ) );
 		foreach ( array( 'flush_all', 'dismiss_plugin_change', 'rfrac_fake_a_do', 'rfrac_fake_a_pick', 'rfrac_fake_b_do', 'rfrac_fake_b_pick' ) as $action ) {
@@ -1020,6 +1021,14 @@ class Test_Admin_Foundation extends Rfrac_Test_Case {
 
 		$this->as_subscriber();
 		$this->assertSame( array( 'deactivate' => 'x' ), $this->admin()->plugin_action_links( array( 'deactivate' => 'x' ) ) );
+	}
+
+	public function test_network_plugin_action_link_is_not_added_on_a_single_site(): void {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Single-site test; the multisite suite covers the network link.' );
+		}
+		$this->as_admin();
+		$this->assertSame( array( 'deactivate' => 'x' ), $this->admin()->network_plugin_action_links( array( 'deactivate' => 'x' ) ) );
 	}
 
 	// ---------- URLs and input ----------

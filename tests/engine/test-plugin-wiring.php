@@ -67,6 +67,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		'rest_request_before_callbacks' => 10,
 		'rest_exposed_cors_headers'     => PHP_INT_MAX,
 		'rest_allowed_cors_headers'     => PHP_INT_MAX,
+		'rest_allowed_cors_methods'     => array( PHP_INT_MIN, PHP_INT_MAX ),
 		'rest_post_dispatch'            => PHP_INT_MAX,
 		'rest_pre_echo_response'        => PHP_INT_MAX,
 		'add_option_rfrac_settings'     => 10,

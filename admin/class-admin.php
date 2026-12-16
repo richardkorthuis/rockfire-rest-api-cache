@@ -160,6 +160,7 @@ class Admin {
 		add_action( 'network_admin_notices', array( $this->notices, 'render' ) );
 		add_action( 'network_admin_notices', array( $this, 'render_mu_notice' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( RFRAC_FILE ), array( $this, 'plugin_action_links' ) );
+		add_filter( 'network_admin_plugin_action_links_' . plugin_basename( RFRAC_FILE ), array( $this, 'network_plugin_action_links' ) );
 
 		foreach ( $this->action_handlers() as $handler ) {
 			$handler->register();
@@ -445,11 +446,43 @@ class Admin {
 		if ( ! is_array( $links ) || array() === $this->pages || ! $this->capability->current_user_can() ) {
 			return $links;
 		}
+		return $this->with_settings_link( $links, Admin_Url::page( $this->pages[0]->slug() ) );
+	}
+
+	/**
+	 * Add a link to the landing page of the plugin on the main site to its row on the network Plugins screen.
+	 *
+	 * The settings are per site and the network admin has no page of its own, so the link opens the main site's.
+	 * A super admin passes the capability check of every site.
+	 *
+	 * @since 1.1.1
+	 *
+	 * @param mixed $links Plugin action links.
+	 *
+	 * @return mixed
+	 */
+	public function network_plugin_action_links( $links ) {
+		if ( ! is_array( $links ) || array() === $this->pages || ! is_multisite() || ! $this->capability->current_user_can() ) {
+			return $links;
+		}
+		$url = add_query_arg( 'page', rawurlencode( $this->pages[0]->slug() ), get_admin_url( get_main_site_id(), 'admin.php' ) );
+		return $this->with_settings_link( $links, $url );
+	}
+
+	/**
+	 * Put a Settings link first in a list of plugin action links.
+	 *
+	 * @param array<int|string,mixed> $links Plugin action links.
+	 * @param string                  $url   Target of the link.
+	 *
+	 * @return array<int|string,mixed>
+	 */
+	private function with_settings_link( array $links, string $url ): array {
 		array_unshift(
 			$links,
 			sprintf(
 				'<a href="%1$s">%2$s</a>',
-				esc_url( Admin_Url::page( $this->pages[0]->slug() ) ),
+				esc_url( $url ),
 				esc_html__( 'Settings', 'rockfire-rest-api-cache' )
 			)
 		);

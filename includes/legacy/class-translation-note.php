@@ -111,6 +111,16 @@ final class Translation_Note {
 	 */
 	public const INVALID_RULE = 'invalid_rule';
 
+	/**
+	 * An allowed entry no longer covers routes that only share its prefix (`posts` and `/wp/v2/posts-archive`): an
+	 * endpoint covers its own route and the routes below it, as in WP REST Cache 2026.4.6 and later.
+	 *
+	 * @since 1.1.1
+	 *
+	 * @var string
+	 */
+	public const NARROWED = 'narrowed';
+
 	public const SOURCE_ALLOWED    = 'allowed';
 	public const SOURCE_DISALLOWED = 'disallowed';
 	public const SOURCE_HEADERS    = 'headers';
@@ -134,6 +144,7 @@ final class Translation_Note {
 		self::VARY_INVALID,
 		self::VARY_LIMIT,
 		self::INVALID_RULE,
+		self::NARROWED,
 	];
 
 	/**

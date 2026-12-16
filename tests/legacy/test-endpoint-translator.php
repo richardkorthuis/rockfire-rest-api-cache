@@ -115,9 +115,10 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 	}
 
 	/**
-	 * AC-1: a plain endpoint is a raw path prefix; routes cached by default need no rule.
+	 * AC-1: an allowed endpoint covers its own route and the routes below it, as WP REST Cache matches it since
+	 * 2026.4.6; a route that only shares the prefix is reported as narrowed. Routes cached by default need no rule.
 	 */
-	public function test_prefix_match_enables_non_default_routes_and_skips_default_ones(): void {
+	public function test_allowed_endpoint_covers_its_subtree_and_reports_a_shared_prefix(): void {
 		$translator = $this->translator(
 			array(
 				$this->info( '/wp/v2/posts', 'wp/v2', true ),
@@ -128,14 +129,22 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array( '/wp/v2/posts', '/wp/v2/posts/(?P<id>[\d]+)', '/wp/v2/posts-archive' ),
-			$translator->match( 'wp/v2', 'posts' )
+			$translator->match( 'wp/v2', 'posts' ),
+			'Without a subtree, match() stays a plain prefix: disallowed endpoints and headers use it.'
 		);
+		$this->assertSame( array( '/wp/v2/posts', '/wp/v2/posts/(?P<id>[\d]+)' ), $translator->match( 'wp/v2', 'posts', true ) );
 
 		$result = $translator->forward( array( 'wp/v2' => array( 'posts' ) ) );
 
+		$this->assertSame( array(), $result->rules );
+		$this->assertSame( array( Translation_Note::NARROWED, Translation_Note::ALREADY_DEFAULT ), $this->codes( $result ) );
+		$this->assertSame( array( '/wp/v2/posts-archive' ), $result->notes[0]->routes );
+
+		$result = $translator->forward( array( 'wp/v2' => array( 'posts', 'posts-archive' ) ) );
+
 		$this->assertSame( array( '/wp/v2/posts-archive' ), array_keys( $result->rules ) );
 		$this->assertSame( Config::default_route_rule()->to_array(), $result->rules['/wp/v2/posts-archive'] );
-		$this->assertSame( array( Translation_Note::ALREADY_DEFAULT, Translation_Note::ENABLED ), $this->codes( $result ) );
+		$this->assertSame( array( Translation_Note::ALREADY_DEFAULT, Translation_Note::ENABLED ), $this->codes( $result ), 'A route another entry allows is not reported as narrowed.' );
 
 		$default = $result->notes[0];
 		$this->assertSame( Translation_Note::SOURCE_ALLOWED, $default->source );
@@ -143,6 +152,28 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 		$this->assertSame( 'posts', $default->endpoint );
 		$this->assertSame( array( '/wp/v2/posts', '/wp/v2/posts/(?P<id>[\d]+)' ), $default->routes );
 		$this->assertSame( array( '/wp/v2/posts-archive' ), $result->notes[1]->routes );
+	}
+
+	/**
+	 * A route pattern that continues the endpoint with a group belongs to it; a disallowed endpoint and a header entry
+	 * stay plain prefixes, so they never exclude or vary fewer routes than before.
+	 */
+	public function test_a_group_continues_the_subtree_and_disallowed_and_header_entries_stay_prefixes(): void {
+		$translator = $this->translator(
+			array(
+				$this->info( '/acme/v1/items(?:/(?P<id>\d+))?', 'acme/v1' ),
+				$this->info( '/acme/v1/items-private', 'acme/v1' ),
+			)
+		);
+
+		$this->assertSame( array( '/acme/v1/items(?:/(?P<id>\d+))?' ), $translator->match( 'acme/v1', 'items', true ) );
+
+		$result = $translator->forward( array( 'acme/v1' => array( 'items', 'items-private' ) ), array( 'acme/v1' => array( 'items' ) ) );
+		$this->assertSame( Route_Rule::STATUS_EXCLUDED, $result->rules['/acme/v1/items-private']['status'], 'The disallowed prefix still excludes the route.' );
+		$this->assertSame( array(), $this->notes_of( $result, Translation_Note::NARROWED ) );
+
+		$result = $translator->forward( array( 'acme/v1' => array( 'items', 'items-private' ) ), array(), array( 'acme/v1/items' => 'X-Variant' ) );
+		$this->assertSame( array( 'x-variant' ), Route_Rule::from_array( $result->rules['/acme/v1/items-private'] )->vary_headers, 'The header prefix still varies the route.' );
 	}
 
 	/**
@@ -256,7 +287,7 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 	}
 
 	public function test_routes_without_a_get_handler_are_dropped(): void {
-		$result = $this->site()->forward( array( 'acme/v1' => array( 'write' ) ) );
+		$result = $this->site()->forward( array( 'acme/v1' => array( 'write-only' ) ) );
 
 		$this->assertSame( array(), $result->rules );
 		$this->assertSame( array(), $result->notes );
@@ -302,7 +333,7 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 		$site    = $this->writing_site();
 		$allowed = array(
 			'acme/v1' => array( 'items', 'read-write', 'submit' ),
-			'wp/v2'   => array( 'posts', 'submit' ),
+			'wp/v2'   => array( 'posts', 'posts-archive', 'submit' ),
 		);
 
 		$plain = $site->forward( $allowed );
@@ -332,7 +363,7 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 		$result = $this->writing_site()->forward(
 			array(
 				'acme/v1' => array( 'items', 'read-write', 'submit', 'replace' ),
-				'wp/v2'   => array( 'posts', 'submit' ),
+				'wp/v2'   => array( 'posts', 'posts-archive', 'submit' ),
 			),
 			array(),
 			array(),
@@ -552,7 +583,7 @@ class Test_Endpoint_Translator extends WP_UnitTestCase {
 
 		foreach ( array( false, true ) as $default ) {
 			$translator = $this->translator( array( $this->info( $long, 'acme/v1', $default ) ) );
-			$result     = $translator->forward( array( 'acme/v1' => array( 'aaa' ) ) );
+			$result     = $translator->forward( array( 'acme/v1' => array( str_repeat( 'a', Route_Rule::MAX_KEY_LENGTH ) ) ) );
 
 			$this->assertSame( array(), $result->rules );
 			$this->assertSame( array( Translation_Note::INVALID_RULE ), $this->codes( $result ) );

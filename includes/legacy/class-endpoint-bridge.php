@@ -102,7 +102,7 @@ final class Endpoint_Bridge {
 	 *
 	 * @var list<string>
 	 */
-	private const ADJUSTED_CODES = [ Translation_Note::CONCRETE_PATH, Translation_Note::VARY_LIMIT ];
+	private const ADJUSTED_CODES = [ Translation_Note::CONCRETE_PATH, Translation_Note::VARY_LIMIT, Translation_Note::NARROWED ];
 
 	/**
 	 * The note codes reported as skipped: the entry, or part of it, was not applied.
@@ -757,6 +757,9 @@ final class Endpoint_Bridge {
 			case Translation_Note::INVALID_RULE:
 				/* translators: 1: an endpoint, 2: a filter hook of WP REST Cache, 3: a route pattern, 4: comma separated error codes. */
 				return sprintf( __( '%1$s from %2$s: no rule could be built for %3$s (%4$s).', 'rockfire-rest-api-cache' ), $subject, $filter, $routes, $values );
+			case Translation_Note::NARROWED:
+				/* translators: 1: an endpoint, 2: a filter hook of WP REST Cache, 3: comma separated route patterns. */
+				return sprintf( __( '%1$s from %2$s does not cover %3$s: an endpoint covers its own route and the routes below it.', 'rockfire-rest-api-cache' ), $subject, $filter, $routes );
 		}
 
 		/* translators: 1: an endpoint, 2: a filter hook of WP REST Cache, 3: a reason code. */

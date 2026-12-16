@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Rockfire – REST API Cache 1.1.0\n"
+"Project-Id-Version: Rockfire – REST API Cache 1.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rockfire-rest-api-cache/\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T19:01:15+00:00\n"
+"POT-Creation-Date: 2026-12-16T10:03:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: rockfire-rest-api-cache\n"
@@ -42,63 +42,63 @@ msgstr ""
 msgid "Flush every cached REST API response of this site"
 msgstr ""
 
-#: admin/class-admin.php:240
 #: admin/class-admin.php:241
+#: admin/class-admin.php:242
 #: includes/health/class-site-health.php:388
 msgid "REST API Cache"
 msgstr ""
 
 #. translators: %s: error message.
-#: admin/class-admin.php:356
+#: admin/class-admin.php:357
 #, php-format
 msgid "REST API Cache could not update its database tables; caching is paused. Error: %s"
 msgstr ""
 
 #. translators: 1: date and time, 2: where it failed, 3: error message.
-#: admin/class-admin.php:368
+#: admin/class-admin.php:369
 #, php-format
 msgid "REST API Cache recorded an error on %1$s (%2$s): %3$s"
 msgstr ""
 
-#: admin/class-admin.php:375
+#: admin/class-admin.php:376
 msgid "Dismiss this error"
 msgstr ""
 
-#: admin/class-admin.php:413
+#: admin/class-admin.php:414
 msgid "REST API Cache runs in fallback mode: the must-use file for early caching is not installed or is outdated. Caching still works, but cache hits are served later in the request."
 msgstr ""
 
 #. translators: %s: reason, a full sentence.
-#: admin/class-admin.php:419
+#: admin/class-admin.php:420
 #, php-format
 msgid "The last install attempt failed: %s"
 msgstr ""
 
-#: admin/class-admin.php:424
+#: admin/class-admin.php:425
 #: admin/views/status-table.php:101
 msgid "Install must-use file"
 msgstr ""
 
-#: admin/class-admin.php:432
+#: admin/class-admin.php:433
 msgid "Or make the directory writable, reload this page and click Install must-use file."
 msgstr ""
 
-#: admin/class-admin.php:453
+#: admin/class-admin.php:486
 #: admin/pages/class-settings-page.php:106
 #: admin/pages/class-settings-page.php:115
 msgid "Settings"
 msgstr ""
 
-#: admin/class-admin.php:475
+#: admin/class-admin.php:508
 msgid "A plugin was switched on or off. Cached responses may be outdated. Flush all clears them and removes this notice."
 msgstr ""
 
-#: admin/class-admin.php:478
+#: admin/class-admin.php:511
 #: admin/views/tools.php:28
 msgid "Flush all"
 msgstr ""
 
-#: admin/class-admin.php:479
+#: admin/class-admin.php:512
 #: admin/class-coexistence-notice.php:223
 #: includes/legacy/class-import-notice.php:107
 #: includes/legacy/class-import-notice.php:142
@@ -106,7 +106,7 @@ msgid "Dismiss"
 msgstr ""
 
 #. translators: %d: number of cached responses.
-#: admin/class-admin.php:510
+#: admin/class-admin.php:543
 #: admin/pages/class-tools-page.php:291
 #, php-format
 msgid "Flushed %d cached response."
@@ -1746,8 +1746,14 @@ msgstr ""
 msgid "%1$s from %2$s: no rule could be built for %3$s (%4$s)."
 msgstr ""
 
+#. translators: 1: an endpoint, 2: a filter hook of WP REST Cache, 3: comma separated route patterns.
+#: includes/legacy/class-endpoint-bridge.php:762
+#, php-format
+msgid "%1$s from %2$s does not cover %3$s: an endpoint covers its own route and the routes below it."
+msgstr ""
+
 #. translators: 1: an endpoint, 2: a filter hook of WP REST Cache, 3: a reason code.
-#: includes/legacy/class-endpoint-bridge.php:763
+#: includes/legacy/class-endpoint-bridge.php:766
 #, php-format
 msgid "%1$s from %2$s: %3$s."
 msgstr ""
@@ -2330,38 +2336,44 @@ msgstr ""
 msgid "%1$s: no rule could be built for %2$s (%3$s)."
 msgstr ""
 
+#. translators: 1: an endpoint of the original plugin, 2: comma separated route patterns.
+#: includes/legacy/class-importer.php:1190
+#, php-format
+msgid "%1$s does not cover %2$s: an endpoint covers its own route and the routes below it. Enable those routes on their own if they should be cached."
+msgstr ""
+
 #. translators: 1: an endpoint, such as "posts", 2: a REST namespace, such as "wp/v2".
-#: includes/legacy/class-importer.php:1297
+#: includes/legacy/class-importer.php:1301
 #, php-format
 msgid "%1$s in %2$s"
 msgstr ""
 
 #. translators: %s: the option of the original plugin.
-#: includes/legacy/class-importer.php:1363
+#: includes/legacy/class-importer.php:1367
 #, php-format
 msgid "%s: GET requests are cached, as before."
 msgstr ""
 
 #. translators: %s: the option of the original plugin.
-#: includes/legacy/class-importer.php:1366
+#: includes/legacy/class-importer.php:1370
 #, php-format
 msgid "%s allows no request method, but GET requests are cached."
 msgstr ""
 
 #. translators: %s: the option of the original plugin.
-#: includes/legacy/class-importer.php:1369
+#: includes/legacy/class-importer.php:1373
 #, php-format
 msgid "%s does not allow GET requests, but GET requests are cached."
 msgstr ""
 
 #. translators: 1: the option of the original plugin, 2: comma separated request methods.
-#: includes/legacy/class-importer.php:1377
+#: includes/legacy/class-importer.php:1381
 #, php-format
 msgid "%1$s: only GET requests are cached; %2$s requests are not, because no imported route takes them."
 msgstr ""
 
 #. translators: 1: the option of the original plugin, 2: comma separated request methods, 3: number of routes.
-#: includes/legacy/class-importer.php:1386
+#: includes/legacy/class-importer.php:1390
 #, php-format
 msgid "%1$s: %2$s requests are cached on %3$d imported route."
 msgid_plural "%1$s: %2$s requests are cached on %3$d imported routes."
@@ -2369,19 +2381,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the option of the original plugin, 2: comma separated request methods.
-#: includes/legacy/class-importer.php:1406
+#: includes/legacy/class-importer.php:1410
 #, php-format
 msgid "%1$s: %2$s requests are not cached, because no imported route takes them."
 msgstr ""
 
 #. translators: 1: the option of the original plugin, 2: comma separated request methods.
-#: includes/legacy/class-importer.php:1417
+#: includes/legacy/class-importer.php:1421
 #, php-format
 msgid "%1$s: %2$s requests can not be cached."
 msgstr ""
 
 #. translators: 1: the option of the original plugin, 2: comma separated request methods, 3: number of routes, 4: a constant name.
-#: includes/legacy/class-importer.php:1428
+#: includes/legacy/class-importer.php:1432
 #, php-format
 msgid "%1$s: %2$s requests are not cached on %3$d route; a core route is only cached for GET, and a route keeps the rule it is cached with by default, the rule saved in this plugin or the rule defined by %4$s."
 msgid_plural "%1$s: %2$s requests are not cached on %3$d routes; a core route is only cached for GET, and a route keeps the rule it is cached with by default, the rule saved in this plugin or the rule defined by %4$s."
@@ -2389,53 +2401,53 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the option or constant of the original plugin.
-#: includes/legacy/class-importer.php:1451
+#: includes/legacy/class-importer.php:1455
 #, php-format
 msgid "%s: expired caches are not regenerated in the background; an expired entry is stored again by the next request for it."
 msgstr ""
 
 #. translators: %s: the option or constant of the original plugin.
-#: includes/legacy/class-importer.php:1453
+#: includes/legacy/class-importer.php:1457
 #, php-format
 msgid "%s: the store is chosen automatically and works with any persistent object cache; pick one under Store in the settings to override it."
 msgstr ""
 
 #. translators: %s: the option of the original plugin.
-#: includes/legacy/class-importer.php:1470
+#: includes/legacy/class-importer.php:1474
 #, php-format
 msgid "%s: hits are counted by sampling; set Hit sampling to 0 in the settings to stop counting them."
 msgstr ""
 
-#: includes/legacy/class-importer.php:1498
+#: includes/legacy/class-importer.php:1502
 msgid "Some requests that WP REST Cache cached bypass the cache here: requests with a query parameter the route does not register, with the search parameter, with credentials, or with a method the route does not cache."
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: a constant name.
-#: includes/legacy/class-importer.php:1529
+#: includes/legacy/class-importer.php:1533
 #, php-format
 msgid "%1$s keeps working, but is applied on cache hits only with %2$s."
 msgstr ""
 
 #. translators: %s: a hook of the original plugin.
-#: includes/legacy/class-importer.php:1532
+#: includes/legacy/class-importer.php:1536
 #, php-format
 msgid "%s keeps working."
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: the hook that replaces it.
-#: includes/legacy/class-importer.php:1535
+#: includes/legacy/class-importer.php:1539
 #, php-format
 msgid "%1$s keeps working; replace it with %2$s."
 msgstr ""
 
 #. translators: %s: a hook name.
-#: includes/legacy/class-importer.php:1543
+#: includes/legacy/class-importer.php:1547
 #, php-format
 msgid "%s is not a hook of WP REST Cache that this plugin knows, so it never runs."
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: why it is not supported.
-#: includes/legacy/class-importer.php:1547
+#: includes/legacy/class-importer.php:1551
 #, php-format
 msgid "%1$s never runs: %2$s"
 msgstr ""

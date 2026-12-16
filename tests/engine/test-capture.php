@@ -208,6 +208,8 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		);
 		add_filter( 'rest_exposed_cors_headers', array( $this->capture, 'record_expose_headers' ), PHP_INT_MAX, 2 );
 		add_filter( 'rest_allowed_cors_headers', array( $this->capture, 'record_allow_headers' ), PHP_INT_MAX, 2 );
+		add_filter( 'rest_allowed_cors_methods', array( $this->capture, 'record_allow_methods_input' ), PHP_INT_MIN, 2 );
+		add_filter( 'rest_allowed_cors_methods', array( $this->capture, 'record_allow_methods' ), PHP_INT_MAX, 2 );
 		add_filter( 'rest_post_dispatch', array( $this->capture, 'on_post_dispatch' ), PHP_INT_MAX, 3 );
 		add_filter( 'rest_pre_echo_response', array( $this->capture, 'on_pre_echo' ), PHP_INT_MAX, 3 );
 		add_filter(
@@ -506,6 +508,59 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->assert_nothing_stored();
 	}
 
+	/**
+	 * Change the query parameters of the dispatched request from a `rest_request_before_callbacks` callback.
+	 *
+	 * @param \Closure $change Receives the query parameters and returns the new ones.
+	 *
+	 * @return void
+	 */
+	private function change_dispatched_query( \Closure $change ): void {
+		add_filter(
+			'rest_request_before_callbacks',
+			static function ( $response, $handler, $request ) use ( $change ) {
+				$request->set_query_params( $change( $request->get_query_params() ) );
+				return $response;
+			},
+			10,
+			3
+		);
+	}
+
+	public function test_a_query_parameter_added_before_the_callbacks_is_not_stored(): void {
+		$this->change_dispatched_query( static fn( array $params ): array => $params + array( 'author' => '7' ) );
+		$this->wire();
+		$this->serve( '/tst/v1/ok?search=q' );
+
+		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
+		$this->assertSame( Bypass_Reason::PARAMS_CHANGED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assert_nothing_stored();
+	}
+
+	public function test_a_query_parameter_removed_before_the_callbacks_is_not_stored(): void {
+		$this->change_dispatched_query(
+			static function ( array $params ): array {
+				unset( $params['search'] );
+				return $params;
+			}
+		);
+		$this->wire();
+		$this->serve( '/tst/v1/ok?search=q' );
+
+		$this->assertSame( Bypass_Reason::PARAMS_CHANGED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assert_nothing_stored();
+	}
+
+	public function test_a_query_parameter_whose_value_was_rewritten_is_still_stored(): void {
+		// Core's sanitising rewrites values in place (`include=1,2` becomes a list), so only the names count.
+		$this->change_dispatched_query( static fn( array $params ): array => array( 'search' => array( 'q' ) ) + $params );
+		$this->wire();
+		$this->serve( '/tst/v1/ok?search=q' );
+
+		$this->assertSame( 'MISS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
+		$this->assertSame( 1, Rfrac_Entry_Fixtures::count() );
+	}
+
 	public function test_custom_credential_header_of_the_config_is_bypassed(): void {
 		$this->configure( array( 'bypass_headers' => array( 'x-shop-key' ) ) );
 		$this->wire();
@@ -651,13 +706,94 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$headers = $this->stored()->headers;
 		$names   = array_map( 'strtolower', array_keys( $headers ) );
 		sort( $names );
-		$this->assertSame(
-			array( 'access-control-allow-headers', 'access-control-expose-headers', 'allow', 'link', 'x-wp-total' ),
-			$names
-		);
+		$expected = array( 'access-control-allow-headers', 'access-control-allow-methods', 'access-control-expose-headers', 'allow', 'link', 'x-wp-total' );
+		if ( ! self::has_cors_methods_filter() ) {
+			// Before WordPress 7.2 core always sends its fixed list, so the entry stores none.
+			$expected = array_values( array_diff( $expected, array( 'access-control-allow-methods' ) ) );
+		}
+		$this->assertSame( $expected, $names );
 		$this->assertSame( '5', $headers['X-WP-Total'] );
 		$this->assertStringContainsString( 'X-WP-Total', $headers['Access-Control-Expose-Headers'] );
 		$this->assertStringContainsString( 'Content-Type', $headers['Access-Control-Allow-Headers'] );
+		if ( self::has_cors_methods_filter() ) {
+			$this->assertSame( Response_Writer::CORS_METHODS, $headers['Access-Control-Allow-Methods'] );
+		}
+	}
+
+	/**
+	 * Whether this WordPress has the `rest_allowed_cors_methods` filter (7.2 and later).
+	 */
+	private static function has_cors_methods_filter(): bool {
+		return version_compare( (string) get_bloginfo( 'version' ), '7.2-alpha', '>=' );
+	}
+
+	/**
+	 * Skip a test of the `rest_allowed_cors_methods` filter before WordPress 7.2.
+	 */
+	private function require_cors_methods_filter(): void {
+		if ( ! self::has_cors_methods_filter() ) {
+			$this->markTestSkipped( 'rest_allowed_cors_methods exists since WordPress 7.2.' );
+		}
+	}
+
+	public function test_no_cors_methods_are_stored_before_wordpress_7_2(): void {
+		if ( self::has_cors_methods_filter() ) {
+			$this->markTestSkipped( 'WordPress 7.2 and later store the filtered methods.' );
+		}
+		$this->wire();
+		$this->serve( '/tst/v1/headers', array( 'HTTP_ORIGIN' => 'https://app.test' ) );
+
+		$this->assertArrayNotHasKey( 'access-control-allow-methods', array_change_key_case( $this->stored()->headers ) );
+	}
+
+	/**
+	 * WordPress 7.2 and later: the methods core advertises pass `rest_allowed_cors_methods`, so the entry stores what
+	 * the filter gives, also for a request without an `Origin`, where core does not run it.
+	 */
+	public function test_the_filtered_cors_methods_are_stored_without_an_origin(): void {
+		$this->require_cors_methods_filter();
+		$seen = array();
+		add_filter(
+			'rest_allowed_cors_methods',
+			static function ( $methods, $request ) use ( &$seen ) {
+				$seen[] = array( $methods, $request instanceof WP_REST_Request ? $request->get_route() : null );
+				return array( 'GET', 'HEAD', 'GET;DROP', 'GET' );
+			},
+			10,
+			2
+		);
+		$this->wire();
+		$this->serve( '/tst/v1/headers' );
+
+		$this->assertSame( 'GET, HEAD', $this->stored()->headers['Access-Control-Allow-Methods'] );
+		$this->assertSame( array( array( array( 'OPTIONS', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE' ), '/tst/v1/headers' ) ), $seen );
+	}
+
+	public function test_the_cors_methods_core_sends_to_an_origin_are_stored(): void {
+		$this->require_cors_methods_filter();
+		add_filter( 'rest_allowed_cors_methods', static fn() => 'GET,PATCH' );
+		$this->wire();
+		$this->serve( '/tst/v1/headers', array( 'HTTP_ORIGIN' => 'https://app.test' ) );
+
+		$this->assertSame( 'GET, PATCH', $this->stored()->headers['Access-Control-Allow-Methods'] );
+	}
+
+	public function test_an_empty_cors_method_list_is_stored_as_an_omitted_header(): void {
+		$this->require_cors_methods_filter();
+		add_filter( 'rest_allowed_cors_methods', '__return_empty_array' );
+		$this->wire();
+		$this->serve( '/tst/v1/headers' );
+
+		$this->assertSame( '', $this->stored()->headers['Access-Control-Allow-Methods'] );
+	}
+
+	public function test_a_cors_method_filter_result_that_is_no_list_keeps_the_methods_it_was_given(): void {
+		$this->require_cors_methods_filter();
+		add_filter( 'rest_allowed_cors_methods', static fn() => 42 );
+		$this->wire();
+		$this->serve( '/tst/v1/headers' );
+
+		$this->assertSame( Response_Writer::CORS_METHODS, $this->stored()->headers['Access-Control-Allow-Methods'] );
 	}
 
 	public function test_stored_headers_never_contain_cookies_or_credentials(): void {
@@ -2013,6 +2149,8 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$capture = $this->wire();
 		$this->assertSame( array( 'X' ), $capture->record_expose_headers( array( 'X' ), null ) );
 		$this->assertSame( 'odd', $capture->record_allow_headers( 'odd', null ) );
+		$this->assertSame( 42, $capture->record_allow_methods_input( 42, null ) );
+		$this->assertSame( array( 'GET' ), $capture->record_allow_methods( array( 'GET' ), null ) );
 		$this->assertSame( 'odd', $capture->on_post_dispatch( 'odd', null, null ) );
 		$this->assertSame( 'odd', $capture->on_pre_echo( 'odd', null, null ) );
 	}

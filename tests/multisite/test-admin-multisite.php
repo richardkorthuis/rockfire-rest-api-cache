@@ -96,6 +96,24 @@ class Test_Admin_Multisite extends Rfrac_Test_Case {
 		};
 	}
 
+	public function test_the_network_plugins_screen_links_to_the_landing_page_of_the_main_site(): void {
+		$site = self::factory()->blog->create();
+		$this->as_admin();
+		switch_to_blog( $site );
+		try {
+			$links = $this->admin( $this->page() )->network_plugin_action_links( array( 'deactivate' => 'x' ) );
+		} finally {
+			restore_current_blog();
+		}
+
+		$this->assertCount( 2, $links );
+		$this->assertStringContainsString( esc_url( get_admin_url( get_main_site_id(), 'admin.php?page=rfrac-ms' ) ), $links[0] );
+		$this->assertStringContainsString( '>Settings</a>', $links[0] );
+
+		$this->as_subscriber();
+		$this->assertSame( array( 'deactivate' => 'x' ), $this->admin( $this->page() )->network_plugin_action_links( array( 'deactivate' => 'x' ) ), 'Only a user with the plugin capability gets the link.' );
+	}
+
 	public function test_a_site_admin_loads_the_page_without_any_must_use_write(): void {
 		$this->as_role( 'administrator' );
 		$this->assertFalse( is_super_admin() );

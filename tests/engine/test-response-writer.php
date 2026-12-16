@@ -201,6 +201,25 @@ class Test_Response_Writer extends Rfrac_Test_Case {
 		$this->assertContains( 'Vary: Origin', $this->headers );
 	}
 
+	public function test_the_stored_cors_methods_replace_the_fixed_list_for_an_allowed_origin(): void {
+		$home = home_url();
+		$this->send( array( 'Access-Control-Allow-Methods' => 'GET, HEAD' ), $home, array( 'cors_origins' => array( $home ) ) );
+		$this->assertContains( 'Access-Control-Allow-Methods: GET, HEAD', $this->headers );
+		$this->assertCount( 1, preg_grep( '/^Access-Control-Allow-Methods:/i', $this->headers ) );
+	}
+
+	public function test_an_empty_stored_cors_method_list_omits_the_header(): void {
+		$home = home_url();
+		$this->send( array( 'Access-Control-Allow-Methods' => '' ), $home, array( 'cors_origins' => array( $home ) ) );
+		$this->assertContains( 'Access-Control-Allow-Origin: ' . $home, $this->headers );
+		$this->assertSame( array(), preg_grep( '/^Access-Control-Allow-Methods:/i', $this->headers ) );
+	}
+
+	public function test_the_stored_cors_methods_are_not_sent_to_an_origin_that_is_not_allowed(): void {
+		$this->send( array( 'Access-Control-Allow-Methods' => 'GET' ), 'https://evil.test', array( 'replay_headers' => array( 'access-control-allow-methods' ) ) );
+		$this->assertSame( array(), preg_grep( '/^Access-Control-Allow-Methods:/i', $this->headers ) );
+	}
+
 	public function test_other_origin_with_wildcard_gets_star_without_credentials(): void {
 		$this->send(
 			array(),

@@ -318,107 +318,147 @@ final class Hook_Registry {
 	 * @phpstan-var array<string,Unsupported_Entry>
 	 */
 	private const NOT_BRIDGED = array(
-		'wp_rest_cache/allowed_request_methods'        => array(
+		'wp_rest_cache/allowed_request_methods'           => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_NO_SEAM,
 			'note'   => 'Request methods are chosen per route (methods in a route rule, or REST API Cache → Routes); no filter changes them for every route.',
 		),
-		'wp_rest_cache/cache_headers'                  => array(
+		'wp_rest_cache/cache_headers'                     => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_NO_SEAM,
 			'note'   => 'Use rfrac/replay_headers.',
 		),
-		'wp_rest_cache/cache_header'                   => array(
+		'wp_rest_cache/cache_header'                      => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_NO_SEAM,
 			'note'   => 'Stored headers are fixed.',
 		),
-		'wp_rest_cache/cache_hit_recording'            => array(
+		'wp_rest_cache/cache_hit_recording'               => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Hits are not counted.',
 		),
-		'wp_rest_cache/skip_cache_regeneration'        => array(
+		'wp_rest_cache/skip_cache_regeneration'           => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Nothing is regenerated.',
 		),
-		'wp_rest_cache/delete_caches_immediately'      => array(
+		'wp_rest_cache/delete_caches_immediately'         => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'No cleanup queue.',
 		),
-		'wp_rest_cache/max_cleanup_caches'             => array(
+		'wp_rest_cache/max_cleanup_caches'                => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'No cleanup queue.',
 		),
-		'wp_rest_cache/deleted_caches'                 => array(
+		'wp_rest_cache/deleted_caches'                    => array(
 			'kind'   => 'action',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Use rfrac/flushed.',
 		),
-		'wp_rest_cache/filtered_cache_keys'            => array(
+		'wp_rest_cache/filtered_cache_keys'               => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Flush by tag or route.',
 		),
-		'wp_rest_cache/cache_authenticated_response'   => array(
+		'wp_rest_cache/cache_authenticated_response'      => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Logged-in responses are never stored.',
 		),
-		'wp_rest_cache/purge_stale_caches'             => array(
+		'wp_rest_cache/purge_stale_caches'                => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Maintenance prunes hourly.',
 		),
-		'wp_rest_cache/stale_cache_grace_period'       => array(
+		'wp_rest_cache/stale_cache_grace_period'          => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Maintenance prunes hourly.',
 		),
-		'wp_rest_cache/max_purge_caches'               => array(
+		'wp_rest_cache/max_purge_caches'                  => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_REMOVED,
 			'note'   => 'Maintenance prunes hourly.',
 		),
-		'wp_rest_cache/settings_panels'                => array(
+		'wp_rest_cache/skip_get_request_with_body'        => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'A GET with a body is never stored.',
+		),
+		'wp_rest_cache/count_hits_in_object_cache'        => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_NO_SEAM,
+			'note'   => 'Hits are always buffered.',
+		),
+		'wp_rest_cache/flush_chunk_size'                  => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_NO_SEAM,
+			'note'   => 'A full flush is one update.',
+		),
+		'wp_rest_cache/regenerate_time_budget'            => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'Nothing is regenerated.',
+		),
+		'wp_rest_cache/regenerate_missing_transients'     => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'Nothing is regenerated.',
+		),
+		'wp_rest_cache/credential_skips_notice_threshold' => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'No credential notice.',
+		),
+		'wp_rest_cache/credential_skips_sample_rate'      => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'No credential notice.',
+		),
+		'wp_rest_cache/log_cleanup_time'                  => array(
+			'kind'   => 'filter',
+			'reason' => self::REASON_REMOVED,
+			'note'   => 'No problem log.',
+		),
+		'wp_rest_cache/settings_panels'                   => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/api_caches_table_data'          => array(
+		'wp_rest_cache/api_caches_table_data'             => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/api_caches_table_columns'       => array(
+		'wp_rest_cache/api_caches_table_columns'          => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/api_caches_table_column_output' => array(
+		'wp_rest_cache/api_caches_table_column_output'    => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/cache_details_info_rows'        => array(
+		'wp_rest_cache/cache_details_info_rows'           => array(
 			'kind'   => 'action',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/cache_details_request_headers'  => array(
+		'wp_rest_cache/cache_details_request_headers'     => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/clear_cache_form_options'       => array(
+		'wp_rest_cache/clear_cache_form_options'          => array(
 			'kind'   => 'action',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Not extensible.',
 		),
-		'wp_rest_cache/display_clear_cache_button'     => array(
+		'wp_rest_cache/display_clear_cache_button'        => array(
 			'kind'   => 'filter',
 			'reason' => self::REASON_ADMIN_UI,
 			'note'   => 'Use rfrac/show_admin_bar_flush.',

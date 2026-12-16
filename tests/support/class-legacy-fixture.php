@@ -252,32 +252,31 @@ final class Rfrac_Legacy_Fixture {
 				$urls[] = $route;
 			}
 		}
-		return array_merge( $urls, array( '/wp/v2/posts?per_page=2', '/fixture/v1/items/5', '/fixture/v1/items?utm_source=news' ) );
+		return array_merge( $urls, array( '/wp/v2/posts?per_page=2', '/fixture/v1/items/5', '/fixture/v1/items/12', '/fixture/v1/items?utm_source=news' ) );
 	}
 
 	/**
 	 * Whether the original plugin would cache a request: the oracle of the end-to-end import metric.
 	 *
-	 * A copy of the endpoint matching of the original's `skip_caching()` for a request in the path form, read from
-	 * the options the original keeps (`../wp-rest-cache/includes/api/class-endpoint-api.php:370-433`): the request
-	 * is cached when an allowed endpoint matches it, as a substring of the request URI or, failing that, as a regular
-	 * expression, and no disallowed endpoint matches it the same way. A disallowed endpoint wins. The original's
-	 * other checks (method, nonce, `skip_cache`) do not apply to a plain anonymous GET request.
+	 * A copy of the endpoint matching of the original as of WP REST Cache 2026.4.6
+	 * (`../wp-rest-cache/includes/api/class-endpoint-api.php:795-890`, `route_matches_endpoints()`): the request is
+	 * cached when an allowed endpoint matches its route, and no disallowed endpoint matches it the same way. A
+	 * disallowed endpoint wins. Since 2026.4.6 an endpoint matches its own route and the routes below it, not a route
+	 * that only shares its prefix (`items` no longer matches `items-archive`). The original's other checks (method,
+	 * nonce, `skip_cache`) do not apply to a plain anonymous GET request.
 	 *
 	 * @param string $path Request path below the REST prefix, with its query string, e.g. `/wp/v2/posts?per_page=2`.
 	 *
 	 * @return bool
 	 */
 	public static function original_caches( string $path ): bool {
-		// Source line 371: the REST prefix as the original reads it. The request URI is the path form of the request.
-		$rest_prefix = sprintf( '/%s/', get_option( 'wp_rest_cache_rest_prefix', 'wp-json' ) );
-		$request_uri = $rest_prefix . ltrim( $path, '/' );
+		$route = trim( (string) wp_parse_url( $path, PHP_URL_PATH ), '/' );
 
-		// Source lines 381-407: one allowed endpoint that matches is enough, otherwise the request is not cached.
+		// One allowed endpoint that matches is enough, otherwise the request is not cached.
 		$allowed = false;
 		foreach ( (array) get_option( 'wp_rest_cache_allowed_endpoints', array() ) as $namespace => $endpoints ) {
 			foreach ( (array) $endpoints as $endpoint ) {
-				if ( self::original_matches( $rest_prefix . $namespace . '/' . $endpoint, $request_uri ) ) {
+				if ( self::original_matches( $route, $namespace . '/' . $endpoint ) ) {
 					$allowed = true;
 					break 2;
 				}
@@ -287,10 +286,10 @@ final class Rfrac_Legacy_Fixture {
 			return false;
 		}
 
-		// Source lines 409-431: a disallowed endpoint that matches the same way wins.
+		// A disallowed endpoint that matches the same way wins.
 		foreach ( (array) get_option( 'wp_rest_cache_disallowed_endpoints', array() ) as $namespace => $endpoints ) {
 			foreach ( (array) $endpoints as $endpoint ) {
-				if ( self::original_matches( $rest_prefix . $namespace . '/' . $endpoint, $request_uri ) ) {
+				if ( self::original_matches( $route, $namespace . '/' . $endpoint ) ) {
 					return false;
 				}
 			}
@@ -299,20 +298,25 @@ final class Rfrac_Legacy_Fixture {
 	}
 
 	/**
-	 * The match of one endpoint URI against the request URI: a substring, or the unencoded endpoint URI as a pattern.
+	 * The match of one endpoint against a route: the endpoint itself, a route below it, or the endpoint as a pattern
+	 * anchored at the start of the route and ending at a slash or the end of the route.
 	 *
-	 * Source lines 391-401 and 418-426 of the original's `class-endpoint-api.php`.
+	 * `route_matches()` of the original's `class-endpoint-api.php` (2026.4.6).
 	 *
-	 * @param string $endpoint_uri Prefix, namespace and endpoint, e.g. `/wp-json/wp/v2/posts`.
-	 * @param string $request_uri  Request URI.
+	 * @param string $route    Route without slashes around it, e.g. `wp/v2/posts/1`.
+	 * @param string $endpoint Namespace and endpoint, e.g. `wp/v2/posts`.
 	 *
 	 * @return bool
 	 */
-	private static function original_matches( string $endpoint_uri, string $request_uri ): bool {
-		if ( false !== strpos( $request_uri, $endpoint_uri ) ) {
+	private static function original_matches( string $route, string $endpoint ): bool {
+		$endpoint = trim( $endpoint, '/' );
+		if ( '' === $endpoint ) {
+			return false;
+		}
+		if ( $route === $endpoint || str_starts_with( $route, $endpoint . '/' ) ) {
 			return true;
 		}
 		// A pattern that does not compile does not match, as in the original.
-		return 1 === @preg_match( '#' . $endpoint_uri . '#', $request_uri ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return 1 === @preg_match( '#^(?:' . $endpoint . ')(?:/|$)#', $route ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 }

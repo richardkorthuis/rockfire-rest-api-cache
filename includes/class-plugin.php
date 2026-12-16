@@ -725,6 +725,9 @@ class Plugin {
 		// Capture is resolved when the hook fires, i.e. never before the hit decision.
 		$this->on( 'rest_exposed_cors_headers', fn( $headers, $request = null ) => $this->capture()->record_expose_headers( $headers, $request ), PHP_INT_MAX, 2 );
 		$this->on( 'rest_allowed_cors_headers', fn( $headers, $request = null ) => $this->capture()->record_allow_headers( $headers, $request ), PHP_INT_MAX, 2 );
+		// WordPress 7.2 and later: what core advertises as Access-Control-Allow-Methods.
+		$this->on( 'rest_allowed_cors_methods', fn( $methods, $request = null ) => $this->capture()->record_allow_methods_input( $methods, $request ), PHP_INT_MIN, 2 );
+		$this->on( 'rest_allowed_cors_methods', fn( $methods, $request = null ) => $this->capture()->record_allow_methods( $methods, $request ), PHP_INT_MAX, 2 );
 		$this->on( 'rest_post_dispatch', fn( $result, $server = null, $request = null ) => $this->capture()->on_post_dispatch( $result, $server, $request ), PHP_INT_MAX, 3 );
 		$this->on( 'rest_pre_echo_response', fn( $data, $server = null, $request = null ) => $this->capture()->on_pre_echo( $data, $server, $request ), PHP_INT_MAX, 3 );
 	}

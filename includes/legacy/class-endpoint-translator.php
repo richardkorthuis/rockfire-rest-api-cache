@@ -22,15 +22,17 @@ defined( 'ABSPATH' ) || exit;
  * registered-match route rules, and maps enabled rules back to `namespace => [endpoint]`.
  *
  * The class is pure: it only reads the routes it was built with and the rule constants, so the import and the
- * hook bridge can share it. An endpoint is a plain path prefix: it enables every route whose key starts with it,
- * as `posts` also covers `/wp/v2/posts-archive`. A pattern is never interpreted; a concrete path such as
- * `posts/5` is matched against the route patterns instead. Rules are never wildcards.
+ * hook bridge can share it. An allowed endpoint covers its own route and the routes below it: `posts` covers
+ * `/wp/v2/posts` and `/wp/v2/posts/(?P<id>[\d]+)`, not `/wp/v2/posts-archive`, as WP REST Cache matches it since
+ * 2026.4.6. A disallowed endpoint and a header entry stay plain path prefixes, as in earlier versions of the original,
+ * so they never exclude or vary fewer routes than they used to. A pattern is never interpreted; a concrete path such
+ * as `posts/5` is matched against the route patterns instead. Rules are never wildcards.
  *
  * @since 1.0.0
  *
  * @phpstan-import-type Rule_Array from Translation
- * @phpstan-type Entry array{source:string,namespace:string,endpoint:string,code:string,routes:list<string>}
- * @phpstan-type Header_Entry array{source:string,namespace:string,endpoint:string,code:string,routes:list<string>,valid:list<string>,forbidden:list<string>,invalid:list<string>}
+ * @phpstan-type Entry array{source:string,namespace:string,endpoint:string,code:string,routes:list<string>,narrowed:list<string>}
+ * @phpstan-type Header_Entry array{source:string,namespace:string,endpoint:string,code:string,routes:list<string>,narrowed:list<string>,valid:list<string>,forbidden:list<string>,invalid:list<string>}
  * @phpstan-type Decision array{code:string,routes:list<string>,values:list<string>}
  * @phpstan-type Applied array{kept:list<string>,kept_routes:list<string>,dropped:list<string>,dropped_routes:list<string>}
  * @phpstan-type Vary_Result array{vary:array<string,list<string>>,claim:array<string,int>,applied:array<int,Applied>}
@@ -112,9 +114,10 @@ final class Endpoint_Translator {
 		$deny_entries   = $this->map_entries( Translation_Note::SOURCE_DISALLOWED, $disallowed );
 		$header_entries = $this->header_entries( $headers );
 
-		$allow_claims = $this->claims( $allow_entries, $methods );
-		$deny_claims  = $this->claims( $deny_entries, $methods );
-		$varied       = $this->apply_vary( $header_entries, $allow_claims, $deny_claims, $max_vary, $methods );
+		$allow_claims  = $this->claims( $allow_entries, $methods );
+		$allow_entries = $this->narrowed_usable( $allow_entries, $allow_claims, $methods );
+		$deny_claims   = $this->claims( $deny_entries, $methods );
+		$varied        = $this->apply_vary( $header_entries, $allow_claims, $deny_claims, $max_vary, $methods );
 
 		[ $rules, $decisions ] = $this->decide( $allow_claims, $deny_claims, $varied, $methods );
 
@@ -150,16 +153,19 @@ final class Endpoint_Translator {
 	 *
 	 * Both parts are trimmed of slashes; an empty namespace matches nothing. The needle is `/namespace/endpoint`,
 	 * or `/namespace/` for an empty endpoint. Routes whose key starts with the needle match, in registration
-	 * order. Without such a route an endpoint holding a pattern character matches nothing; otherwise the routes
-	 * whose pattern matches the needle as a concrete path do.
+	 * order; as a subtree only the needle itself and the keys that continue it with `/` or `(` do. Without such a
+	 * route an endpoint holding a pattern character matches nothing; otherwise the routes whose pattern matches the
+	 * needle as a concrete path do.
 	 *
 	 * @param string $namespace Route namespace, e.g. `wp/v2`.
 	 * @param string $endpoint  Endpoint below the namespace, e.g. `posts`.
+	 * @param bool   $subtree   Whether the endpoint covers only its own route and the routes below it (an allowed
+	 *                          endpoint), instead of every route that starts with it.
 	 *
 	 * @return list<string>
 	 */
-	public function match( string $namespace, string $endpoint ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.namespaceFound -- Parameter name mandated by the translator interface.
-		return $this->resolve( $namespace, $endpoint )['routes'];
+	public function match( string $namespace, string $endpoint, bool $subtree = false ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.namespaceFound -- Parameter name mandated by the translator interface.
+		return $this->resolve( $namespace, $endpoint, $subtree )['routes'];
 	}
 
 	/**
@@ -200,38 +206,52 @@ final class Endpoint_Translator {
 	 *
 	 * @param string $namespace Route namespace.
 	 * @param string $endpoint  Endpoint.
+	 * @param bool   $subtree   Whether only the needle's own route and the routes below it match.
 	 *
-	 * @return array{code:string,routes:list<string>} `code` is `literal`, `concrete_path`, `pattern`, `no_route` or `invalid_entry`.
+	 * @return array{code:string,routes:list<string>,narrowed:list<string>} `code` is `literal`, `concrete_path`,
+	 *         `pattern`, `no_route` or `invalid_entry`; `narrowed` holds the routes a plain prefix would have matched
+	 *         besides (always empty without `$subtree`).
 	 */
-	private function resolve( string $namespace, string $endpoint ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.namespaceFound -- Same parameter name as match().
+	private function resolve( string $namespace, string $endpoint, bool $subtree = false ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.namespaceFound -- Same parameter name as match().
 		$ns = trim( $namespace, '/' );
 		$ep = trim( $endpoint, '/' );
 		if ( '' === $ns ) {
 			return [
-				'code'   => Translation_Note::INVALID_ENTRY,
-				'routes' => [],
+				'code'     => Translation_Note::INVALID_ENTRY,
+				'routes'   => [],
+				'narrowed' => [],
 			];
 		}
 
 		$needle = '' === $ep ? '/' . $ns . '/' : '/' . $ns . '/' . $ep;
 
-		$literal = [];
+		$literal  = [];
+		$narrowed = [];
 		foreach ( array_keys( $this->routes ) as $key ) {
-			if ( str_starts_with( (string) $key, $needle ) ) {
-				$literal[] = (string) $key;
+			$key = (string) $key;
+			if ( ! str_starts_with( $key, $needle ) ) {
+				continue;
 			}
+			$next = substr( $key, strlen( $needle ), 1 );
+			if ( $subtree && '' !== $ep && '' !== $next && '/' !== $next && '(' !== $next ) {
+				$narrowed[] = $key;
+				continue;
+			}
+			$literal[] = $key;
 		}
 		if ( [] !== $literal ) {
 			return [
-				'code'   => self::LITERAL,
-				'routes' => $literal,
+				'code'     => self::LITERAL,
+				'routes'   => $literal,
+				'narrowed' => $narrowed,
 			];
 		}
 
 		if ( '' !== $ep && false !== strpbrk( $ep, self::PATTERN_CHARS ) ) {
 			return [
-				'code'   => Translation_Note::PATTERN,
-				'routes' => [],
+				'code'     => Translation_Note::PATTERN,
+				'routes'   => [],
+				'narrowed' => $narrowed,
 			];
 		}
 
@@ -244,14 +264,16 @@ final class Endpoint_Translator {
 		}
 		if ( [] !== $concrete ) {
 			return [
-				'code'   => Translation_Note::CONCRETE_PATH,
-				'routes' => $concrete,
+				'code'     => Translation_Note::CONCRETE_PATH,
+				'routes'   => $concrete,
+				'narrowed' => $narrowed,
 			];
 		}
 
 		return [
-			'code'   => Translation_Note::NO_ROUTE,
-			'routes' => [],
+			'code'     => Translation_Note::NO_ROUTE,
+			'routes'   => [],
+			'narrowed' => $narrowed,
 		];
 	}
 
@@ -375,13 +397,14 @@ final class Endpoint_Translator {
 	 * @return Entry
 	 */
 	private function entry( string $source, string $namespace, string $endpoint ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.namespaceFound -- Same parameter name as match().
-		$resolved = $this->resolve( $namespace, $endpoint );
+		$resolved = $this->resolve( $namespace, $endpoint, Translation_Note::SOURCE_ALLOWED === $source );
 		return [
 			'source'    => $source,
 			'namespace' => trim( $namespace, '/' ),
 			'endpoint'  => trim( $endpoint, '/' ),
 			'code'      => $resolved['code'],
 			'routes'    => $resolved['routes'],
+			'narrowed'  => $resolved['narrowed'],
 		];
 	}
 
@@ -401,6 +424,7 @@ final class Endpoint_Translator {
 			'endpoint'  => trim( $endpoint, '/' ),
 			'code'      => Translation_Note::INVALID_ENTRY,
 			'routes'    => [],
+			'narrowed'  => [],
 		];
 	}
 
@@ -426,6 +450,33 @@ final class Endpoint_Translator {
 			}
 		}
 		return $claims;
+	}
+
+	/**
+	 * Keep, in the narrowed routes of each allowed entry, only the routes the entry would have enabled: usable and not
+	 * claimed by another allowed entry, which enables them anyway.
+	 *
+	 * @param array<mixed>      $entries      The allowed entries.
+	 * @phpstan-param list<Entry> $entries
+	 * @param array<string,int> $allow_claims Routes claimed by allowed entries.
+	 * @param string[]          $methods      The request methods besides GET that make a route usable without a GET handler.
+	 * @phpstan-param list<string> $methods
+	 *
+	 * @return list<Entry>
+	 */
+	private function narrowed_usable( array $entries, array $allow_claims, array $methods ): array {
+		foreach ( $entries as $index => $entry ) {
+			$entries[ $index ]['narrowed'] = array_values(
+				array_filter(
+					$entry['narrowed'],
+					function ( string $key ) use ( $allow_claims, $methods ): bool {
+						$info = $this->routes[ $key ] ?? null;
+						return null !== $info && ! isset( $allow_claims[ $key ] ) && $this->usable( $key, $info, $methods );
+					}
+				)
+			);
+		}
+		return $entries;
 	}
 
 	/**
@@ -709,6 +760,9 @@ final class Endpoint_Translator {
 		}
 		if ( [] !== $denied ) {
 			$notes[] = $this->note( $entry, Translation_Note::DENIED, $denied );
+		}
+		if ( [] !== $entry['narrowed'] ) {
+			$notes[] = $this->note( $entry, Translation_Note::NARROWED, $entry['narrowed'] );
 		}
 
 		return $notes;

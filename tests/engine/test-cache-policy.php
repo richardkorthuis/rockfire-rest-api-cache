@@ -589,7 +589,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 
 	public function test_reasons_never_contain_request_data(): void {
 		$values = array_map( static fn( Bypass_Reason $r ): string => $r->value, Bypass_Reason::cases() );
-		$this->assertCount( 33, $values );
+		$this->assertCount( 34, $values );
 		$this->assertContains( 'method_override', $values );
 		$this->assertContains( 'body', $values );
 		$this->assertContains( 'no_lookup', $values );

@@ -206,6 +206,14 @@ enum Bypass_Reason: string {
 	case FLUSHED = 'flushed';
 
 	/**
+	 * Store phase (Capture): the request was dispatched with other query parameters than the ones it was looked up
+	 * with, so the response may not match its cache key: a callback added or removed a parameter.
+	 *
+	 * @since 1.1.1
+	 */
+	case PARAMS_CHANGED = 'params_changed';
+
+	/**
 	 * No lookup recorded a flush epoch for this request, so the response has no baseline to compare a flush with.
 	 *
 	 * Capture stores nothing without a compiled configuration, so a configuration that was missing for the whole

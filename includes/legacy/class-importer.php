@@ -1185,6 +1185,10 @@ final class Importer {
 				/* translators: 1: an endpoint of the original plugin, 2: a route pattern, 3: comma separated error codes. */
 				$this->add( Finding::SKIPPED, $note->code, $subject, sprintf( __( '%1$s: no rule could be built for %2$s (%3$s).', 'rockfire-rest-api-cache' ), $label, $routes, $values ) );
 				break;
+			case Translation_Note::NARROWED:
+				/* translators: 1: an endpoint of the original plugin, 2: comma separated route patterns. */
+				$this->add( Finding::ADJUSTED, $note->code, $subject, sprintf( __( '%1$s does not cover %2$s: an endpoint covers its own route and the routes below it. Enable those routes on their own if they should be cached.', 'rockfire-rest-api-cache' ), $label, $routes ) );
+				break;
 		}
 	}
 
@@ -1258,7 +1262,7 @@ final class Importer {
 				if ( ! is_string( $endpoint ) ) {
 					continue;
 				}
-				foreach ( $translator->match( (string) $namespace, $endpoint ) as $route ) {
+				foreach ( $translator->match( (string) $namespace, $endpoint, true ) as $route ) {
 					$routes[ $route ] = true;
 				}
 			}

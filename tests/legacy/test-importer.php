@@ -469,6 +469,37 @@ class Test_Legacy_Importer extends Rfrac_Test_Case {
 	}
 
 	/**
+	 * An allowed endpoint covers its own route and the routes below it, as WP REST Cache matches it since 2026.4.6:
+	 * a route that only shares its prefix is not enabled, and the report names it as adjusted.
+	 */
+	public function test_an_allowed_endpoint_does_not_enable_a_route_that_only_shares_its_prefix(): void {
+		$this->server = $this->new_rest_server(
+			static function (): void {
+				Rfrac_Legacy_Fixture::register_routes();
+				register_rest_route(
+					'acme/v1',
+					'/items-private',
+					array(
+						'methods'             => 'GET',
+						'callback'            => '__return_empty_array',
+						'permission_callback' => '__return_true',
+					)
+				);
+			}
+		);
+		Rfrac_Legacy_Fixture::install_stock();
+
+		$report = $this->importer()->run();
+
+		$stored = Config::instance()->stored_route_rules();
+		$this->assertSame( Rfrac_Legacy_Fixture::ACME_ROUTES, array_keys( $stored ) );
+		$this->assertArrayNotHasKey( '/acme/v1/items-private', $stored );
+		$narrowed = $this->one( $report, 'narrowed', 'wp_rest_cache_allowed_endpoints[acme/v1][items]' );
+		$this->assertSame( Finding::ADJUSTED, $narrowed->status );
+		$this->assertStringContainsString( 'does not cover /acme/v1/items-private', $narrowed->message );
+	}
+
+	/**
 	 * AC-5: an invalid stored rule is kept as it is, and only the other route of the entry gets a rule.
 	 */
 	public function test_an_invalid_stored_rule_wins_over_an_allowed_endpoint(): void {

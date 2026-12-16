@@ -39,7 +39,7 @@ final class Response_Writer {
 	public const MAX_VALUE_BYTES = 8192;
 
 	/**
-	 * Methods advertised to an allow-listed CORS origin (core's list).
+	 * Methods advertised to an allow-listed CORS origin (core's list), unless the entry recorded what core sent.
 	 */
 	public const CORS_METHODS = 'OPTIONS, GET, POST, PUT, PATCH, DELETE';
 
@@ -127,15 +127,20 @@ final class Response_Writer {
 		self::add( $lines, 'X-Robots-Tag', 'noindex' );
 
 		$allowed = array_merge( $config->replay_headers(), self::ALWAYS_REPLAYED );
+		$methods = null;
 		foreach ( $response->headers as $name => $value ) {
 			$lower = strtolower( (string) $name );
+			if ( 'access-control-allow-methods' === $lower ) {
+				$methods = (string) $value; // Sent with the other CORS headers, only to an allowed origin.
+				continue;
+			}
 			if ( in_array( $lower, Config_Compiler::FORBIDDEN_REPLAY_HEADERS, true ) || ! in_array( $lower, $allowed, true ) ) {
 				continue;
 			}
 			self::add( $lines, (string) $name, (string) $value );
 		}
 
-		self::add_cors( $lines, $context, $config, $decision?->rule, $cors );
+		self::add_cors( $lines, $context, $config, $decision?->rule, $cors, $methods );
 		self::add( $lines, 'X-Rfrac-Cache', 'HIT' );
 		$payload = $response->payload;
 
@@ -201,16 +206,21 @@ final class Response_Writer {
 	 * @param Compiled_Config     $config  Compiled config.
 	 * @param Compiled_Route|null $rule    Matched rule.
 	 * @param bool                $cors    Whether the `Access-Control-Allow-*` headers are sent.
+	 * @param string|null         $methods The `Access-Control-Allow-Methods` core sent when the entry was stored (WordPress 7.2
+	 *                                     and later), `''` when it omitted the header; null for core's fixed list.
 	 *
 	 * @return void
 	 */
-	private static function add_cors( array &$lines, Request_Context $context, Compiled_Config $config, ?Compiled_Route $rule, bool $cors ): void {
+	private static function add_cors( array &$lines, Request_Context $context, Compiled_Config $config, ?Compiled_Route $rule, bool $cors, ?string $methods = null ): void {
 		$origin = $context->origin;
 
 		if ( $cors && null !== $origin && '' !== $origin ) {
 			if ( in_array( $origin, $config->cors_origins(), true ) ) {
 				self::add( $lines, 'Access-Control-Allow-Origin', $origin );
-				self::add( $lines, 'Access-Control-Allow-Methods', self::CORS_METHODS );
+				$methods ??= self::CORS_METHODS;
+				if ( '' !== $methods ) {
+					self::add( $lines, 'Access-Control-Allow-Methods', $methods );
+				}
 				self::add( $lines, 'Access-Control-Allow-Credentials', 'true' );
 			} elseif ( $config->cors_wildcard() ) {
 				self::add( $lines, 'Access-Control-Allow-Origin', '*' );

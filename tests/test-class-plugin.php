@@ -98,6 +98,7 @@ class Test_Plugin extends WP_UnitTestCase {
 		// The test bootstrap is not an admin request, so the booted container registered no Admin.
 		$this->assert_no_admin_callback( 'admin_menu' );
 		$this->assert_no_admin_callback( 'plugin_action_links_' . plugin_basename( RFRAC_FILE ) );
+		$this->assert_no_admin_callback( 'network_admin_plugin_action_links_' . plugin_basename( RFRAC_FILE ) );
 	}
 
 	// ----- helpers -----

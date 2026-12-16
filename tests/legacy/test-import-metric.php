@@ -141,7 +141,8 @@ class Test_Import_Metric extends Rfrac_E2e_Test_Case {
 	public function test_every_endpoint_the_original_cached_is_cached_after_import( string $path ): void {
 		$urls = Rfrac_Legacy_Fixture::metric_urls();
 		$this->assertFalse( Rfrac_Legacy_Fixture::original_caches( '/wp/v2/comments' ), 'Precondition: the original did not cache a disallowed endpoint.' );
-		$this->assertTrue( Rfrac_Legacy_Fixture::original_caches( '/fixture/v1/items-archive' ), 'Precondition: the original matched an endpoint as a substring.' );
+		$this->assertFalse( Rfrac_Legacy_Fixture::original_caches( '/fixture/v1/items-archive' ), 'Precondition: since 2026.4.6 the original no longer matches a route that only shares an endpoint\'s prefix.' );
+		$this->assertTrue( Rfrac_Legacy_Fixture::original_caches( '/fixture2/v1/things' ), 'Precondition: the original matched a namespace allowed as a whole.' );
 		$this->assertFalse( Rfrac_Legacy_Fixture::original_caches( '/other/v1/things' ), 'Precondition: the original did not cache a namespace it did not allow.' );
 
 		$expected = array_values( array_filter( $urls, array( 'Rfrac_Legacy_Fixture', 'original_caches' ) ) );

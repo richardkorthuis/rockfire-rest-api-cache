@@ -4,7 +4,7 @@ Tags: cache, rest api, performance, headless, api
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -141,6 +141,7 @@ A cacheable request whose response is not stored is marked `BYPASS` too, with th
 * `entry_ceiling` – the cache already holds 1.5 times the entry limit (the count includes responses stored moments ago and is recounted as it nears that ceiling); maintenance prunes it back to the limit.
 * `vary_cookie` – a cookie declaration changed since the configuration was compiled; the next recompile fixes it.
 * `filtered` – the `rfrac/store_allowed` filter vetoed storing, a `wp_rest_cache/cache_key` or `wp_rest_cache/filter_cache_output` callback is hooked while `RFRAC_LEGACY_HIT_FILTERS` is not defined, or the `rfrac/bypass_all` filter bypassed every request.
+* `params_changed` – the request was handled with other query parameters than it arrived with (another plugin added or removed one), so the response might not match its cache key.
 * `flushed` – the cache was flushed after this request looked it up (for example, content was taken down while the response was being generated); the next request stores it again.
 * `no_lookup` – no lookup recorded a starting point for this request (which is how a flush in between is detected), for example on the first request after the plugin was updated, before its configuration was rebuilt; the next request normally stores it.
 * `disabled` – caching was turned off (`RFRAC_DISABLE`) while the response was being generated.
@@ -311,6 +312,13 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 
 == Changelog ==
 
+= 1.1.1 =
+* Legacy import: an allowed endpoint of WP REST Cache now covers its own route and the routes below it, as WP REST Cache matches it since 2026.4.6 (`posts` no longer covers `posts-archive`). A route that only shares the prefix is reported as adjusted; disallowed endpoints still exclude every route they prefix.
+* The filters WP REST Cache added up to 2026.4.6 are listed as not supported, so a callback on one of them is reported.
+* On WordPress 7.2 and later a cache hit sends the `Access-Control-Allow-Methods` that the `rest_allowed_cors_methods` filter gave for the stored response, and leaves the header out when that list is empty.
+* A response is no longer stored when another plugin changed the request's query parameters before it was handled (new bypass reason `params_changed`).
+* A Settings link on the network Plugins screen, to the plugin's page on the main site.
+
 = 1.1.0 =
 * New WP-CLI commands `wp rfrac mu install` and `wp rfrac mu remove` to write or remove the must-use file from a deploy script. `wp rfrac mu install` exits with an error when the file cannot be written.
 * Tested up to WordPress 7.2.
@@ -330,6 +338,9 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 * Built from WP REST Cache 2026.3.1 (GPLv3): imports its settings on request, keeps its public classes and hooks working while it is absent, and pauses caching while it is active.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Follows WP REST Cache 2026.4.6 in matching allowed endpoints on import, honours the CORS methods of WordPress 7.2 on cache hits and stores no response whose query parameters another plugin changed.
 
 = 1.1.0 =
 Adds `wp rfrac mu install` and `wp rfrac mu remove`, so deploy scripts can write the must-use file. No changes to caching behavior.

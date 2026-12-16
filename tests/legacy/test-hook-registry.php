@@ -14,7 +14,7 @@ use Rockfire\Rest_Api_Cache\Legacy\Hook_Registry;
 class Test_Hook_Registry extends WP_UnitTestCase {
 
 	/**
-	 * The hooks of the original (version 2026.3.1, plus the four of 2026.4.x), without the prefix.
+	 * The hooks of the original (version 2026.3.1, plus the twelve of 2026.4.x up to 2026.4.6), without the prefix.
 	 *
 	 * @var list<string>
 	 */
@@ -34,6 +34,9 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		'cache_key',
 		'cacheable_request_headers',
 		'clear_cache_form_options',
+		'count_hits_in_object_cache',
+		'credential_skips_notice_threshold',
+		'credential_skips_sample_rate',
 		'delete_caches_immediately',
 		'deleted_caches',
 		'determine_object_type',
@@ -42,11 +45,13 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		'display_clear_cache_button',
 		'filter_cache_output',
 		'filtered_cache_keys',
+		'flush_chunk_size',
 		'flush_on_meta_update',
 		'flush_on_meta_update/{meta_type}/{meta_key}',
 		'flush_on_set_terms',
 		'insert_cache_relation',
 		'is_single_item',
+		'log_cleanup_time',
 		'max_cleanup_caches',
 		'max_purge_caches',
 		'pre_delete_object_type_caches',
@@ -55,11 +60,14 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		'pre_output_headers',
 		'process_cache_relations',
 		'purge_stale_caches',
+		'regenerate_missing_transients',
+		'regenerate_time_budget',
 		'settings_capability',
 		'settings_panels',
 		'skip_cache_regeneration',
 		'skip_caching',
 		'skip_empty_result_set',
+		'skip_get_request_with_body',
 		'skip_nonce_caching',
 		'stale_cache_grace_period',
 		'timeout',
@@ -134,8 +142,8 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		return implode( "\n", $found );
 	}
 
-	public function test_the_original_has_45_hooks_that_are_classified_exactly_once(): void {
-		$this->assertCount( 45, self::ORIGINAL );
+	public function test_the_original_has_53_hooks_that_are_classified_exactly_once(): void {
+		$this->assertCount( 53, self::ORIGINAL );
 
 		$expected = array_map(
 			static function ( string $name ): string {
@@ -157,7 +165,7 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 
 	public function test_counts_and_constants(): void {
 		$this->assertCount( 24, Hook_Registry::bridged() );
-		$this->assertCount( 21, Hook_Registry::not_bridged() );
+		$this->assertCount( 29, Hook_Registry::not_bridged() );
 		$this->assertSame( 'wp_rest_cache/', Hook_Registry::PREFIX );
 		$this->assertSame( '1.0.0', Hook_Registry::DEPRECATED_SINCE );
 		$this->assertSame(
@@ -266,7 +274,7 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		);
 
 		$all = Hook_Registry::bridged() + Hook_Registry::not_bridged();
-		$this->assertCount( 45, $all );
+		$this->assertCount( 53, $all );
 		foreach ( $all as $name => $entry ) {
 			$short = substr( $name, strlen( Hook_Registry::PREFIX ) );
 			$this->assertSame( in_array( $short, $actions, true ) ? 'action' : 'filter', $entry['kind'], $name );
@@ -275,7 +283,7 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 
 	public function test_not_bridged_reasons(): void {
 		$expected = array(
-			Hook_Registry::REASON_NO_SEAM  => array( 'allowed_request_methods', 'cache_headers', 'cache_header' ),
+			Hook_Registry::REASON_NO_SEAM  => array( 'allowed_request_methods', 'cache_headers', 'cache_header', 'count_hits_in_object_cache', 'flush_chunk_size' ),
 			Hook_Registry::REASON_REMOVED  => array(
 				'cache_hit_recording',
 				'skip_cache_regeneration',
@@ -287,6 +295,12 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 				'purge_stale_caches',
 				'stale_cache_grace_period',
 				'max_purge_caches',
+				'skip_get_request_with_body',
+				'regenerate_time_budget',
+				'regenerate_missing_transients',
+				'credential_skips_notice_threshold',
+				'credential_skips_sample_rate',
+				'log_cleanup_time',
 			),
 			Hook_Registry::REASON_ADMIN_UI => array(
 				'settings_panels',
@@ -466,6 +480,36 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 		$this->assertCount( 4, $hooked );
 	}
 
+	/**
+	 * The eight filters upstream added up to 2026.4.6 are never fired either, so a callback on one is reported with its note.
+	 */
+	public function test_the_hooks_added_upstream_up_to_2026_4_6_are_not_bridged_and_reported_when_hooked(): void {
+		$expected = array(
+			'wp_rest_cache/skip_get_request_with_body'   => 'A GET with a body is never stored.',
+			'wp_rest_cache/count_hits_in_object_cache'   => 'Hits are always buffered.',
+			'wp_rest_cache/flush_chunk_size'             => 'A full flush is one update.',
+			'wp_rest_cache/regenerate_time_budget'       => 'Nothing is regenerated.',
+			'wp_rest_cache/regenerate_missing_transients'=> 'Nothing is regenerated.',
+			'wp_rest_cache/credential_skips_notice_threshold'=> 'No credential notice.',
+			'wp_rest_cache/credential_skips_sample_rate' => 'No credential notice.',
+			'wp_rest_cache/log_cleanup_time'             => 'No problem log.',
+		);
+
+		$this->assertSame( array(), Hook_Registry::hooked_unsupported() );
+		foreach ( $expected as $name => $note ) {
+			$entry = Hook_Registry::not_bridged()[ $name ] ?? null;
+			$this->assertIsArray( $entry, $name );
+			$this->assertSame( 'filter', $entry['kind'], $name );
+			$this->assertSame( $note, $entry['note'], $name );
+			$this->assertArrayNotHasKey( $name, Hook_Registry::bridged(), $name );
+			$this->assertNull( Hook_Registry::replacement( $name ), $name );
+
+			add_filter( $name, '__return_true' );
+		}
+
+		$this->assertSame( array_keys( $expected ), Hook_Registry::hooked_unsupported() );
+	}
+
 	public function test_the_legacy_module_fires_only_bridged_hooks(): void {
 		$bridged = Hook_Registry::bridged();
 		$not     = Hook_Registry::not_bridged();
@@ -520,7 +564,7 @@ class Test_Hook_Registry extends WP_UnitTestCase {
 				$this->assertContains( $entry['replacement'], $registered, "$name is replaced by {$entry['replacement']}, which is not a registered hook." );
 			}
 		}
-		$this->assertCount( 45, Hook_Registry::bridged() + Hook_Registry::not_bridged(), 'Every original hook is either bridged or not, exactly once.' );
+		$this->assertCount( 53, Hook_Registry::bridged() + Hook_Registry::not_bridged(), 'Every original hook is either bridged or not, exactly once.' );
 	}
 
 	public function test_the_readme_answer_links_to_the_legacy_hooks_reference(): void {

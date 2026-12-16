@@ -10,7 +10,7 @@
  * @wordpress-plugin
  * Plugin Name:       Rockfire – REST API Cache
  * Description:       Fast, security-hardened caching for the WordPress REST API.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.6
  * Requires PHP:      8.1
  * WC requires at least: 11.2
@@ -30,7 +30,7 @@ if ( defined( 'RFRAC_VERSION' ) ) {
 	return;
 }
 
-define( 'RFRAC_VERSION', '1.1.0' );
+define( 'RFRAC_VERSION', '1.1.1' );
 define( 'RFRAC_FILE', __FILE__ );
 define( 'RFRAC_DIR', __DIR__ . '/' );
 

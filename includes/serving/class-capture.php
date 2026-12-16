@@ -134,6 +134,101 @@ final class Capture {
 	private ?string $allow_headers = null;
 
 	/**
+	 * The methods core advertises as `Access-Control-Allow-Methods` for this request (WordPress 7.2 and later): the
+	 * joined list, `''` when core omits the header, or null when `rest_allowed_cors_methods` did not run.
+	 *
+	 * @var string|null
+	 */
+	private ?string $allow_methods = null;
+
+	/**
+	 * The methods handed to `rest_allowed_cors_methods` before any callback, which core keeps when the filtered value
+	 * is neither an array nor a string.
+	 *
+	 * @var string|null
+	 */
+	private ?string $allow_methods_input = null;
+
+	/**
+	 * Filter `rest_allowed_cors_methods` (first callback): remember the list core starts from.
+	 *
+	 * @since 1.1.1
+	 *
+	 * @param mixed $methods Methods.
+	 * @param mixed $request Request (unused).
+	 *
+	 * @return mixed The input.
+	 */
+	public function record_allow_methods_input( mixed $methods, mixed $request = null ): mixed {
+		unset( $request );
+		$this->allow_methods_input = self::cors_methods( $methods );
+		$this->allow_methods       = $this->allow_methods_input;
+		return $methods;
+	}
+
+	/**
+	 * Filter `rest_allowed_cors_methods` (last callback): remember what core sends as `Access-Control-Allow-Methods`.
+	 *
+	 * Core parses the filtered value the same way and keeps the list it started from when the value is neither an
+	 * array nor a string; an empty list omits the header, which is stored as `''`.
+	 *
+	 * @since 1.1.1
+	 *
+	 * @param mixed $methods Methods.
+	 * @param mixed $request Request (unused).
+	 *
+	 * @return mixed The input.
+	 */
+	public function record_allow_methods( mixed $methods, mixed $request = null ): mixed {
+		unset( $request );
+		$this->allow_methods = self::cors_methods( $methods ) ?? $this->allow_methods_input;
+		return $methods;
+	}
+
+	/**
+	 * Work out the `Access-Control-Allow-Methods` of a response stored without an `Origin`, as core would send it to
+	 * an origin: from the methods the response set itself or core's list, through `rest_allowed_cors_methods`. The
+	 * recorders on that filter keep the result. Only on WordPress 7.2 and later, which has the filter; an older
+	 * WordPress always sends the fixed list.
+	 *
+	 * @param array<mixed>     $headers Response headers.
+	 * @param \WP_REST_Request $request The main request.
+	 *
+	 * @return void
+	 */
+	private function resolve_allow_methods( array $headers, \WP_REST_Request $request ): void {
+		if ( version_compare( (string) get_bloginfo( 'version' ), '7.2-alpha', '<' ) ) {
+			return;
+		}
+		$own = '';
+		foreach ( $headers as $name => $value ) {
+			if ( 'access-control-allow-methods' === strtolower( (string) $name ) && is_string( $value ) ) {
+				$own = (string) self::cors_methods( $value );
+			}
+		}
+		$methods = '' !== $own ? explode( ', ', $own ) : explode( ', ', Response_Writer::CORS_METHODS );
+		/** This filter is documented in wp-includes/rest-api.php */
+		apply_filters( 'rest_allowed_cors_methods', $methods, $request ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter; the recorders keep its result.
+	}
+
+	/**
+	 * Parse a list of methods the way `rest_send_cors_headers()` does: syntactically valid method tokens, once each.
+	 *
+	 * @param mixed $methods An array of strings or a comma or space separated string.
+	 *
+	 * @return string|null The joined methods (`''` for none), or null for a value that is neither an array nor a string.
+	 */
+	private static function cors_methods( mixed $methods ): ?string {
+		if ( is_array( $methods ) ) {
+			$methods = implode( ',', array_filter( $methods, 'is_string' ) );
+		} elseif ( ! is_string( $methods ) ) {
+			return null;
+		}
+		$valid = preg_grep( '/^[!#$%&\'*+.^_`|~0-9A-Za-z-]+$/D', array_unique( wp_parse_list( $methods ) ) );
+		return implode( ', ', is_array( $valid ) ? $valid : array() );
+	}
+
+	/**
 	 * Whether the main request was already seen on `rest_post_dispatch`.
 	 *
 	 * @var bool
@@ -500,7 +595,7 @@ final class Capture {
 			Cache_Key::display( $context, $decision ),
 			$context->method,
 			$json,
-			$this->replayable_headers( $response_headers, $config ),
+			$this->replayable_headers( $response_headers, $config, $request ),
 			$ttl,
 			$tags
 		);
@@ -623,16 +718,17 @@ final class Capture {
 	}
 
 	/**
-	 * The headers that may be stored: the replay allow-list plus the two recorded CORS headers.
+	 * The headers that may be stored: the replay allow-list plus the recorded CORS headers.
 	 *
 	 * Cookies and credentials never pass, whatever the allow-list says.
 	 *
-	 * @param array<mixed>    $headers Response headers.
-	 * @param Compiled_Config $config  Config.
+	 * @param array<mixed>     $headers Response headers.
+	 * @param Compiled_Config  $config  Config.
+	 * @param \WP_REST_Request $request The main request.
 	 *
 	 * @return array<string,string>
 	 */
-	private function replayable_headers( array $headers, Compiled_Config $config ): array {
+	private function replayable_headers( array $headers, Compiled_Config $config, \WP_REST_Request $request ): array {
 		$allowed = array_diff( array_map( 'strtolower', $config->replay_headers() ), Config_Compiler::FORBIDDEN_REPLAY_HEADERS );
 		$out     = array();
 		foreach ( $headers as $name => $value ) {
@@ -650,6 +746,17 @@ final class Capture {
 		}
 		if ( null !== $this->allow_headers ) {
 			$out['Access-Control-Allow-Headers'] = $this->allow_headers;
+		}
+		if ( null === $this->allow_methods ) {
+			$this->resolve_allow_methods( $headers, $request );
+		}
+		if ( null !== $this->allow_methods ) {
+			foreach ( array_keys( $out ) as $name ) {
+				if ( 'access-control-allow-methods' === strtolower( (string) $name ) ) {
+					unset( $out[ $name ] );
+				}
+			}
+			$out['Access-Control-Allow-Methods'] = $this->allow_methods;
 		}
 		return $out;
 	}
@@ -717,8 +824,9 @@ final class Capture {
 	 *
 	 * A `password` key (any value, defaults do not count) in the query, form, JSON or URL parameters is a credential
 	 * whichever way it arrived, a callback on `rest_request_before_callbacks` included. A GET whose dispatched request
-	 * carries a body is never keyed by it. Both are checked on the dispatched request itself: it holds what the
-	 * handler saw.
+	 * carries a body is never keyed by it. A request dispatched with other query parameter names than the ones it was
+	 * looked up with (`rest_route` aside) may not match its cache key. All are checked on the dispatched request itself:
+	 * it holds what the handler saw. Only the names are compared, as core's sanitising rewrites the values.
 	 *
 	 * @param \WP_REST_Request $request Dispatched request.
 	 * @param Request_Context  $context Context of the request.
@@ -741,7 +849,25 @@ final class Capture {
 		if ( 'GET' === $context->method && '' !== (string) $request->get_body() ) {
 			return Bypass_Reason::BODY;
 		}
+		$dispatched = $request->get_query_params();
+		unset( $dispatched['rest_route'] );
+		if ( self::param_names( $dispatched ) !== self::param_names( $context->params ) ) {
+			return Bypass_Reason::PARAMS_CHANGED;
+		}
 		return null;
+	}
+
+	/**
+	 * The sorted top-level names of a parameter list.
+	 *
+	 * @param array<mixed> $params Parameters.
+	 *
+	 * @return list<string>
+	 */
+	private static function param_names( array $params ): array {
+		$names = array_map( 'strval', array_keys( $params ) );
+		sort( $names, SORT_STRING );
+		return $names;
 	}
 
 	/**
