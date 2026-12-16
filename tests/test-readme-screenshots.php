@@ -543,7 +543,7 @@ class Test_Readme_Screenshots extends TestCase {
 		file_put_contents( $root . '/readme.txt', self::plugin_readme( $captions ) );
 		file_put_contents( $root . '/.distignore', "/bin\n/.wordpress-org\n" );
 		// Files the script reads whatever the readme says; the fixture readme names no hook, command or placeholder.
-		foreach ( array( 'includes/class-hooks.php', 'includes/cli/class-command.php', 'includes/cli/class-config-command.php', 'includes/request/class-bypass-reason.php', 'mu-plugin/rfrac-early-cache.php' ) as $stub ) {
+		foreach ( array( 'includes/class-hooks.php', 'includes/cli/class-command.php', 'includes/cli/class-config-command.php', 'includes/cli/class-mu-command.php', 'includes/request/class-bypass-reason.php', 'mu-plugin/rfrac-early-cache.php' ) as $stub ) {
 			file_put_contents( $root . '/' . $stub, "<?php\n" );
 		}
 		foreach ( array( 'check-readme.php', 'lib/distignore.php', 'lib/readme.php' ) as $script ) {

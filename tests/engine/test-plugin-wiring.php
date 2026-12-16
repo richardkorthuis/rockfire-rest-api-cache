@@ -1973,7 +1973,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		}
 	}
 
-	public function test_readme_names_only_the_three_write_moments(): void {
+	public function test_readme_names_only_the_four_write_moments(): void {
 		$readme  = (string) file_get_contents( RFRAC_DIR . 'readme.txt' );
 		$section = (string) strstr( (string) strstr( $readme, '**When it is written:**' ), '**When it is removed:**', true );
 
@@ -1983,7 +1983,8 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertStringContainsString( 'this plugin is updated', $section );
 		$this->assertStringContainsString( 'outdated copy built from the plugin\'s template', $section );
 		$this->assertStringContainsString( '`RFRAC Template:`', $section );
-		$this->assertStringContainsString( 'exactly three moments', $section );
+		$this->assertStringContainsString( '`wp rfrac mu install`', $section );
+		$this->assertStringContainsString( 'exactly four moments', $section );
 
 		$written = (string) strstr( (string) strstr( $section, '**When it is written:**' ), '**Notice:**', true );
 		$this->assertNotSame( '', $written );

@@ -221,6 +221,24 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$this->assertSame( 'not_direct', $installer->install_blocker() );
 	}
 
+	public function test_install_can_skip_only_the_file_mods_precondition(): void {
+		$base      = $this->temp_dir();
+		$installer = $this->installer( $base );
+		add_filter( 'file_mod_allowed', '__return_false' );
+
+		$this->assertSame( 'file_mods_disallowed', $installer->install_blocker() );
+		$this->assertNull( $installer->install_blocker( false ) );
+		$this->assertSame( Mu_Status::CURRENT, $installer->install( false ) );
+		$this->assertSame( 'installed', $installer->last_result()['code'] );
+		$this->assertSame( $installer->desired_content(), file_get_contents( $installer->target_path() ) );
+
+		// The other preconditions still refuse.
+		add_filter( 'filesystem_method', static fn() => 'ftpext' );
+		$this->assertSame( 'not_direct', $this->installer( $this->temp_dir() )->install_blocker( false ) );
+		$unreadable = $this->installer( $base, $base . '/nope.php' );
+		$this->assertSame( 'template_unreadable', $unreadable->install_blocker( false ) );
+	}
+
 	public function test_install_records_a_non_autoloaded_notice(): void {
 		$installer = $this->installer( $this->temp_dir() );
 		$installer->install();

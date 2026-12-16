@@ -56,14 +56,20 @@ $hooks_file = (string) file_get_contents( $root . '/includes/class-hooks.php' );
 preg_match_all( "/=\s*'(rfrac\/[^']+)'\s*;/", $hooks_file, $m );
 $hooks = $m[1];
 
-// Subcommand => its options, read from the docblock that carries the `@subcommand` tag.
+// Subcommand (prefixed with its group, e.g. `config get`) => its options, read from the docblock that carries the
+// `@subcommand` tag. A group is a command registered as `wp rfrac <group>` by its own class.
+$cli_groups  = array(
+	'class-command.php'        => '',
+	'class-config-command.php' => 'config',
+	'class-mu-command.php'     => 'mu',
+);
 $cli_options = array();
-foreach ( array( 'class-command.php', 'class-config-command.php' ) as $cli_file ) {
+foreach ( $cli_groups as $cli_file => $cli_group ) {
 	$cli = (string) file_get_contents( $root . '/includes/cli/' . $cli_file );
 	preg_match_all( '#/\*\*(?:(?!\*/).)*?@subcommand\s+(\S+)(?:(?!\*/).)*\*/#s', $cli, $blocks, PREG_SET_ORDER );
 	foreach ( $blocks as $block ) {
 		preg_match_all( '/^\s*\*\s*\[--([a-z-]+)/m', $block[0], $o );
-		$cli_options[ $block[1] ] = $o[1];
+		$cli_options[ ltrim( $cli_group . ' ' . $block[1] ) ] = $o[1];
 	}
 }
 
@@ -204,9 +210,9 @@ foreach ( $readme as $index => $line ) {
 	preg_match_all( '/\bwp rfrac ([a-z-]+)(?: ([a-z]+))?/', $line, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
 	foreach ( $m as $i => $match ) {
 		$name = $match[1][0];
-		$sub  = 'config' === $name ? ( $match[2][0] ?? '' ) : $name;
+		$sub  = in_array( $name, $cli_groups, true ) ? trim( $name . ' ' . ( $match[2][0] ?? '' ) ) : $name;
 		if ( ! isset( $cli_options[ $sub ] ) ) {
-			rfrac_readme_fail( $no, "WP-CLI command 'wp rfrac {$name}" . ( 'config' === $name ? " {$sub}" : '' ) . "' does not exist" );
+			rfrac_readme_fail( $no, "WP-CLI command 'wp rfrac {$sub}' does not exist" );
 			continue;
 		}
 		$start = $match[0][1] + strlen( $match[0][0] );
@@ -215,7 +221,7 @@ foreach ( $readme as $index => $line ) {
 		foreach ( $o[1] as $option ) {
 			// `--url` is named only to say that WP-CLI reserves it.
 			if ( 'url' !== $option && ! in_array( $option, $cli_options[ $sub ], true ) ) {
-				rfrac_readme_fail( $no, "WP-CLI option --{$option} does not exist for 'wp rfrac {$name}" . ( 'config' === $name ? " {$sub}" : '' ) . "'" );
+				rfrac_readme_fail( $no, "WP-CLI option --{$option} does not exist for 'wp rfrac {$sub}'" );
 			}
 		}
 	}

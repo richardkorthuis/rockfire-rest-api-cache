@@ -17,8 +17,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Atomic installer of `wp-content/mu-plugins/rfrac-early-cache.php`.
  *
- * Only called at defined moments (activation, the "Install must-use file" button, and a plugin upgrade
- * that finds an outdated copy built from the template), never from `admin_init`, an admin screen load,
+ * Only called at defined moments (activation, the "Install must-use file" button, a plugin upgrade
+ * that finds an outdated copy built from the template, and `wp rfrac mu install`), never from `admin_init`, an admin screen load,
  * AJAX or front-end hooks. It never asks for filesystem credentials and never produces output: when the
  * file cannot be written directly the plugin keeps working in fallback mode and the reason is stored
  * in the non-autoloaded `rfrac_mu_notice` option (`{status, code, time}`, displayed in the admin).
@@ -232,13 +232,17 @@ final class Mu_Installer {
 	 * WordPress itself writes to detect the filesystem method when `FS_METHOD` is not defined), records nothing and asks for
 	 * no credentials, so an admin notice may call it to decide whether to offer the install.
 	 *
+	 * @param bool $honor_file_mods Refuse with `file_mods_disallowed` when WordPress disallows file modifications. Only
+	 *                              `wp rfrac mu install` passes false: an operator who runs it (for example in a deploy
+	 *                              script) installs the file on purpose, as a manual copy would.
+	 *
 	 * @return string|null The code of the first refusing precondition; null when none refuses.
 	 */
-	public function install_blocker(): ?string {
+	public function install_blocker( bool $honor_file_mods = true ): ?string {
 		if ( Config::instance()->mu_install_disabled() ) {
 			return 'disabled';
 		}
-		if ( ! self::file_mods_allowed() ) {
+		if ( $honor_file_mods && ! self::file_mods_allowed() ) {
 			return 'file_mods_disallowed';
 		}
 		if ( null === $this->desired_content() ) {
@@ -266,10 +270,12 @@ final class Mu_Installer {
 	 * instance `disabled` when `RFRAC_DISABLE_MU_INSTALL` is set and `file_mods_disallowed` when WordPress disallows
 	 * file modifications (`DISALLOW_FILE_MODS` or the `file_mod_allowed` filter).
 	 *
+	 * @param bool $honor_file_mods Refuse when WordPress disallows file modifications; see {@see self::install_blocker()}.
+	 *
 	 * @return Mu_Status The status after the attempt; the reason is in {@see self::last_result()}.
 	 */
-	public function install(): Mu_Status {
-		$blocker = $this->install_blocker();
+	public function install( bool $honor_file_mods = true ): Mu_Status {
+		$blocker = $this->install_blocker( $honor_file_mods );
 		if ( null !== $blocker ) {
 			return $this->finish( $blocker );
 		}

@@ -444,6 +444,7 @@ class Plugin {
 			)
 		);
 		\WP_CLI::add_command( 'rfrac config', new Cli\Config_Command( $this->settings_service() ) );
+		\WP_CLI::add_command( 'rfrac mu', new Cli\Mu_Command( $this->mu_installer() ) );
 	}
 
 	// ---------------------------------------------------------------------------------------

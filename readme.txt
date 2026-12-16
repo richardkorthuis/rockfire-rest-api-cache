@@ -2,9 +2,9 @@
 Contributors: rockfire
 Tags: cache, rest api, performance, headless, api
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -24,7 +24,7 @@ The full documentation, with a getting-started guide, every hook and the migrati
 * **Public PHP API.** Flush by tag, URL, route or everything, and add your own tags to responses: `rfrac_flush_tag()`, `rfrac_flush_url()`, `rfrac_flush_route()`, `rfrac_flush_all()` and `rfrac_tag_response()`.
 * **Pruning and limits.** An hourly maintenance run deletes flushed and expired entries and evicts the least recently used entries above the entry limit. The payload size, the number of query parameters, the query length and the number of tags per entry are limited.
 * **Object-cache store.** With a persistent object cache the payloads are served from the object cache, so the plugin looks up and serves a hit without querying its database tables.
-* **WP-CLI.** `wp rfrac flush`, `wp rfrac list`, `wp rfrac status`, `wp rfrac prune` and `wp rfrac config get`.
+* **WP-CLI.** `wp rfrac flush`, `wp rfrac list`, `wp rfrac status`, `wp rfrac prune`, `wp rfrac config get` and `wp rfrac mu install` for deploy scripts.
 * **Multisite.** Per-site tables and settings, network activation, automatic setup of new sites and `--network` options in WP-CLI.
 * **WooCommerce.** With WooCommerce active, the public Store API catalog (products, categories, brands, tags, attributes and reviews) can be cached once you enable it under REST API Cache → Routes. The cart, checkout, orders and every logged-in shopper are never cached.
 * **Admin screens and Site Health.** Browse and flush cached responses, manage routes and settings, check the must-use file and run maintenance from the REST API Cache menu; Site Health reports problems.
@@ -62,15 +62,15 @@ Rockfire – REST API Cache is a fork of WP REST Cache by Acato (https://wordpre
 
 **Why:** must-use plugins load before regular plugins, so a cache hit is served before other plugins and the theme are loaded. That is what makes a hit fast.
 
-**When it is written:** at exactly three moments. On activation (on multisite only when the activating user may manage network plugins, `manage_network_plugins`; an activation by a site administrator or from WP-CLI does not write it). When someone clicks the "Install must-use file" button (a user who may manage plugins, `activate_plugins`; on multisite `manage_network_plugins`, because the file is shared by the whole network). And when this plugin is updated, by any updater (including automatic updates), while an outdated copy built from the plugin's template (it carries an `RFRAC Template:` header) already exists: that copy is refreshed. An update never creates a missing file and never touches a file that is not built from the template. Nothing else writes the file. It is written atomically: a temporary file is written, verified and renamed into place, and the plugin never asks for FTP credentials.
+**When it is written:** at exactly four moments. On activation (on multisite only when the activating user may manage network plugins, `manage_network_plugins`; an activation by a site administrator or from WP-CLI does not write it). When someone clicks the "Install must-use file" button (a user who may manage plugins, `activate_plugins`; on multisite `manage_network_plugins`, because the file is shared by the whole network). And when this plugin is updated, by any updater (including automatic updates), while an outdated copy built from the plugin's template (it carries an `RFRAC Template:` header) already exists: that copy is refreshed. An update never creates a missing file and never touches a file that is not built from the template. And when someone runs `wp rfrac mu install`, for example in a deploy script; unlike the other three, this command also writes the file when `DISALLOW_FILE_MODS` is set, because running it is a deliberate choice of whoever controls the server. Nothing else writes the file. It is written atomically: a temporary file is written, verified and renamed into place, and the plugin never asks for FTP credentials.
 
 **Notice:** when the file is missing or outdated, a notice with an "Install must-use file" button appears on the Plugins screen and on the plugin's own pages for a user who may install it, and the plugin serves cache hits from `plugins_loaded` (fallback mode) until it is installed.
 
-**When it is removed:** on deactivation, unless the plugin is still active on another site of the network, and on uninstall.
+**When it is removed:** on deactivation, unless the plugin is still active on another site of the network, on uninstall, and by `wp rfrac mu remove`.
 
 **Fallback mode:** when the file cannot be written (the directory is not writable, WordPress cannot write files directly, or `DISALLOW_FILE_MODS` is set) the plugin keeps working and serves cache hits from `plugins_loaded`. REST API Cache → Tools and Site Health show the mode and the reason.
 
-**Manual install:** copy `wp-content/plugins/rockfire-rest-api-cache/mu-plugin/rfrac-early-cache.php` to `wp-content/mu-plugins/rfrac-early-cache.php`, then in the copy replace `{{RFRAC_PLUGIN_VERSION}}` with the plugin version and `{{RFRAC_PLUGIN_BASENAME}}` with `rockfire-rest-api-cache/rockfire-rest-api-cache.php`. REST API Cache → Tools shows the exact values for your site.
+**Manual install:** copy `wp-content/plugins/rockfire-rest-api-cache/mu-plugin/rfrac-early-cache.php` to `wp-content/mu-plugins/rfrac-early-cache.php`, then in the copy replace `{{RFRAC_PLUGIN_VERSION}}` with the plugin version and `{{RFRAC_PLUGIN_BASENAME}}` with `rockfire-rest-api-cache/rockfire-rest-api-cache.php`. REST API Cache → Tools shows the exact values for your site. With WP-CLI, `wp rfrac mu install` does this for you, also where `DISALLOW_FILE_MODS` is set: add it to your deploy script after the new release is in place. It exits with an error when the file cannot be written.
 
 **Opting out:** add `define( 'RFRAC_DISABLE_MU_INSTALL', true );` to `wp-config.php` and the plugin never writes the file.
 
@@ -193,6 +193,8 @@ Every hook, with its parameters and examples, is in the [hooks reference](https:
 * `wp rfrac status` – show the cache status, including whether the must-use file serves early.
 * `wp rfrac prune` – run one maintenance pass.
 * `wp rfrac config get` – show the effective settings and where each value comes from; `--compiled` prints the compiled configuration.
+* `wp rfrac mu install` – install the must-use file, or bring an outdated copy up to date, in the must-use plugins directory of the site. Safe to run on every deploy: a current file is left alone. It writes the file also when `DISALLOW_FILE_MODS` is set, refuses when `RFRAC_DISABLE_MU_INSTALL` is set, and exits with an error when the file cannot be written.
+* `wp rfrac mu remove` – remove the must-use file; the plugin then serves cache hits in fallback mode, on every site of a network.
 * `wp rfrac import-legacy` – import the settings of WP REST Cache and report what became of every value. `wp rfrac import-legacy --dry-run` prints what would happen and saves nothing; `--format` picks the output. The steps are described under "How do I switch from WP REST Cache?" below.
 
 On multisite, `wp rfrac flush`, `wp rfrac list` and `wp rfrac prune` accept `--network` to act on every site where the plugin is active. `wp rfrac import-legacy --dry-run --network` does the same for the import, in one WP-CLI process per site, so that each site loads its own plugins.
@@ -307,6 +309,10 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 
 == Changelog ==
 
+= 1.1.0 =
+* New WP-CLI commands `wp rfrac mu install` and `wp rfrac mu remove` to write or remove the must-use file from a deploy script. `wp rfrac mu install` exits with an error when the file cannot be written.
+* Tested up to WordPress 7.2.
+
 = 1.0.0 =
 * First public release.
 * Early serving of cache hits from a must-use file, with a fallback mode when the file is not installed.
@@ -322,6 +328,9 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 * Built from WP REST Cache 2026.3.1 (GPLv3): imports its settings on request, keeps its public classes and hooks working while it is absent, and pauses caching while it is active.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds `wp rfrac mu install` and `wp rfrac mu remove`, so deploy scripts can write the must-use file. No changes to caching behavior.
 
 = 1.0.0 =
 First public release: there is no earlier version of this plugin to upgrade from. Moving over from WP REST Cache is covered in the FAQ.

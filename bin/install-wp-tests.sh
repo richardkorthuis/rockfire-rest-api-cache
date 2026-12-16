@@ -36,11 +36,8 @@ if [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\-(beta|RC)[0-9]+$ ]]; then
 elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
 	WP_TESTS_TAG="branches/$WP_VERSION"
 elif [[ $WP_VERSION =~ [0-9]+\.[0-9]+\.[0-9]+ ]]; then
-	if [[ $WP_VERSION =~ [0-9]+\.[0-9]+\.[0] ]]; then
-		WP_TESTS_TAG="tags/${WP_VERSION%??}"
-	else
-		WP_TESTS_TAG="tags/$WP_VERSION"
-	fi
+	# wordpress-develop tags a major release as x.y.0 (e.g. 7.2.0), not x.y.
+	WP_TESTS_TAG="tags/$WP_VERSION"
 elif [[ $WP_VERSION == 'nightly' || $WP_VERSION == 'trunk' ]]; then
 	WP_TESTS_TAG="trunk"
 else
@@ -51,6 +48,10 @@ else
 	if [[ -z "$LATEST_VERSION" ]]; then
 		echo "Latest WordPress version could not be found"
 		exit 1
+	fi
+	# The API names a major release x.y; wordpress-develop tags it x.y.0.
+	if [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
+		LATEST_VERSION="$LATEST_VERSION.0"
 	fi
 	WP_TESTS_TAG="tags/$LATEST_VERSION"
 fi
@@ -180,7 +181,9 @@ install_test_suite() {
 	fi
 
 	if [ ! -f "$WP_TESTS_DIR/wp-tests-config.php" ]; then
-		download https://develop.svn.wordpress.org/${WP_TESTS_TAG}/wp-tests-config-sample.php "$WP_TESTS_DIR/wp-tests-config.php"
+		# From GitHub like the suite itself: SVN names a major release x.y, while $WP_TESTS_TAG uses the x.y.0 tag of
+		# wordpress-develop. tags/<v>, branches/<v> and trunk all map to the ref <v> (or trunk) on GitHub.
+		download "https://raw.githubusercontent.com/WordPress/wordpress-develop/${WP_TESTS_TAG#*/}/wp-tests-config-sample.php" "$WP_TESTS_DIR/wp-tests-config.php"
 		# remove all forward slashes in the end
 		WP_CORE_DIR=$(echo "$WP_CORE_DIR" | sed "s:/\+$::")
 

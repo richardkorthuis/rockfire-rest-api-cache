@@ -174,6 +174,7 @@ class Test_Autoloader extends WP_UnitTestCase {
 
 		// The double-load guard returns before a second Plugin instance registers its hooks.
 		$this->assertSame( $before, count( $GLOBALS['wp_filter']['init']->callbacks, COUNT_RECURSIVE ) );
-		$this->assertSame( '1.0.0', RFRAC_VERSION );
+		$header = get_file_data( dirname( __DIR__ ) . '/rockfire-rest-api-cache.php', array( 'Version' => 'Version' ) );
+		$this->assertSame( $header['Version'], RFRAC_VERSION );
 	}
 }
