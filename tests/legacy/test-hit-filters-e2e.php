@@ -268,7 +268,7 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->empty_tables();
 		$h->request( self::URI );
 		$this->assertNotNull( $h->miss( '/wp/v2/posts' ), 'The live response is returned.' );
@@ -288,7 +288,7 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::SKIP_CACHE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::SKIP_CACHE(), Request_State::decision()->reason );
 		$this->empty_tables();
 		$h->request( self::URI . '?skip_cache=1' );
 		$this->assertNotNull( $h->miss( '/wp/v2/posts' ) );
@@ -357,7 +357,7 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 		$this->assertSame( array(), $calls, 'The lookup applied no filter.' );
 
 		$this->assertNotNull( $h->serve( '/wp/v2/posts' ) );
@@ -390,7 +390,7 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 
 		$this->assertNotNull( $body, 'The lookup did not serve the entry.' );
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$decoded = json_decode( $body, true );
 		$this->assertIsArray( $decoded );
 		$this->assertCount( 3, $decoded, 'The live response lists the posts.' );
@@ -452,7 +452,7 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 		$body = $h->miss( '/wp/v2/posts' );
 
 		$this->assertNotNull( $body, 'The lookup refused the hit, so the request is live.' );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertCount( 3, (array) json_decode( $body, true ), 'The live response lists the posts.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ), 'The live response is not marked as stored.' );
 		$this->assertSame( 1, Rfrac_Entry_Fixtures::count() );
@@ -472,7 +472,13 @@ class Test_Hit_Filters_E2e extends Rfrac_E2e_Test_Case {
 
 		$this->assertInstanceOf( Hit_Filter_Pass::class, $plugin->hit_filters() );
 		$this->assertSame( $plugin->hit_filters(), $plugin->hit_filters(), 'Resolved once per container.' );
-		$this->assertSame( $plugin->hit_filters(), ( new ReflectionProperty( Lookup::class, 'filters' ) )->getValue( $plugin->lookup() ) );
-		$this->assertSame( $plugin->hit_filters(), ( new ReflectionProperty( Capture::class, 'filters' ) )->getValue( $plugin->capture() ) );
+
+		$lookup_filters = new ReflectionProperty( Lookup::class, 'filters' );
+		$lookup_filters->setAccessible( true );
+		$this->assertSame( $plugin->hit_filters(), $lookup_filters->getValue( $plugin->lookup() ) );
+
+		$capture_filters = new ReflectionProperty( Capture::class, 'filters' );
+		$capture_filters->setAccessible( true );
+		$this->assertSame( $plugin->hit_filters(), $capture_filters->getValue( $plugin->capture() ) );
 	}
 }

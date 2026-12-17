@@ -97,14 +97,14 @@ class Test_Wc_Route_Enumeration extends Rfrac_Test_Case {
 	 *
 	 * @var mixed
 	 */
-	private mixed $rest_route = null;
+	private $rest_route = null;
 
 	/**
 	 * The global REST server before the test replaced it.
 	 *
 	 * @var mixed
 	 */
-	private mixed $previous_server = null;
+	private $previous_server = null;
 
 	public function set_up() {
 		parent::set_up();

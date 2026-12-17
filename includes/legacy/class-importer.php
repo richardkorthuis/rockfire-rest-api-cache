@@ -376,7 +376,7 @@ final class Importer {
 		$this->config   = $config;
 		$this->findings = $findings;
 		$this->original = $original;
-		$this->server   = $server ?? Route_Discovery::server( ... );
+		$this->server   = $server ?? \Closure::fromCallable( array( Route_Discovery::class, 'server' ) );
 	}
 
 	/**
@@ -719,7 +719,7 @@ final class Importer {
 	 *
 	 * @return string|null The code of the reason; null when the setting is replaced.
 	 */
-	private function kept_reason( string $key, mixed $imported ): ?string {
+	private function kept_reason( string $key, $imported ): ?string {
 		if ( isset( $this->locked[ $key ] ) ) {
 			return self::CODE_LOCKED;
 		}
@@ -761,7 +761,7 @@ final class Importer {
 	 *
 	 * @return void
 	 */
-	private function report_not_a_list( string $subject, mixed $value ): void {
+	private function report_not_a_list( string $subject, $value ): void {
 		if ( null === $value || false === $value || '' === $value ) {
 			return;
 		}
@@ -1601,7 +1601,7 @@ final class Importer {
 	 *
 	 * @return list<string>
 	 */
-	private static function strings( mixed $value ): array {
+	private static function strings( $value ): array {
 		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
 	}
 
@@ -1612,7 +1612,7 @@ final class Importer {
 	 *
 	 * @return string
 	 */
-	private static function display( mixed $value ): string {
+	private static function display( $value ): string {
 		return is_scalar( $value ) ? (string) $value : gettype( $value );
 	}
 }

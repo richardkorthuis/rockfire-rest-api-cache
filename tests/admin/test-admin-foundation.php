@@ -42,13 +42,37 @@ class Rfrac_Test_Fake_Page implements Page_Interface {
 	public array $handled = array();
 
 	/**
+	 * Slug.
+	 *
+	 * @var string
+	 */
+	private string $slug;
+
+	/**
+	 * Position.
+	 *
+	 * @var int
+	 */
+	private int $position;
+
+	/**
+	 * Title.
+	 *
+	 * @var string
+	 */
+	private string $title;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $slug     Slug.
 	 * @param int    $position Position.
 	 * @param string $title    Title.
 	 */
-	public function __construct( private string $slug, private int $position, private string $title = 'Fake page' ) {
+	public function __construct( string $slug, int $position, string $title = 'Fake page' ) {
+		$this->slug     = $slug;
+		$this->position = $position;
+		$this->title    = $title;
 	}
 
 	public function slug(): string {
@@ -862,7 +886,7 @@ class Test_Admin_Foundation extends Rfrac_Test_Case {
 		$this->assertSame( array(), $recorder->matching( '/rfrac_entries/' ), 'No stats query.' );
 
 		$service = $this->getMockBuilder( Status_Service::class )->disableOriginalConstructor()->onlyMethods( array( 'mu_status', 'get' ) )->getMock();
-		$service->method( 'mu_status' )->willReturn( Mu_Status::DISABLED );
+		$service->method( 'mu_status' )->willReturn( Mu_Status::DISABLED() );
 		$service->expects( $this->never() )->method( 'get' );
 		$admin = new Admin( new Capability(), new Notices(), $service, Plugin::instance()->cache_service(), $this->pages );
 		$this->assertSame( '', $this->mu_notice( $admin ), 'A disabled install.' );

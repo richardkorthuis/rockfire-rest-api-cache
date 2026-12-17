@@ -15,7 +15,7 @@ class Test_Object_Tags extends WP_UnitTestCase {
 	/**
 	 * Item tags for pairs of an object type and an ID.
 	 *
-	 * @return array<string,array{0:string,1:int|string,2:string|null}>
+	 * @return array<string,array{0:string,1:float|int|string,2:string|null}>
 	 */
 	public static function item_tag_provider(): array {
 		return array(
@@ -29,6 +29,10 @@ class Test_Object_Tags extends WP_UnitTestCase {
 			'comment'                 => array( 'comment', 9, 'comment:9' ),
 			'comments'                => array( 'comments', 9, 'comment:9' ),
 			'a string ID'             => array( 'page', '5', 'post:5' ),
+			'a whole float ID'        => array( 'post', 12.0, 'post:12' ),
+			'a numeric string ID'     => array( 'post', '12', 'post:12' ),
+			'a fractional float ID'   => array( 'comment', 1.5, null ),
+			'a whole custom float ID' => array( 'order', 12.0, 'order:12' ),
 			'an upper case type'      => array( 'Users', 2, 'user:2' ),
 			'a custom relation'       => array( 'acf-options', 'header', 'acf-options:header' ),
 			'a custom numeric ID'     => array( 'order', 12, 'order:12' ),
@@ -49,9 +53,9 @@ class Test_Object_Tags extends WP_UnitTestCase {
 	/**
 	 * @dataProvider item_tag_provider
 	 *
-	 * @param string      $object_type Object type.
-	 * @param int|string  $id          Object ID.
-	 * @param string|null $expected    Expected tag.
+	 * @param string           $object_type Object type.
+	 * @param float|int|string $id          Object ID.
+	 * @param string|null      $expected    Expected tag.
 	 */
 	public function test_item_tag( string $object_type, $id, ?string $expected ): void {
 		$this->assertSame( $expected, Object_Tags::item_tag( $object_type, $id ) );

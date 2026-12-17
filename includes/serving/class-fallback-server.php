@@ -25,6 +25,13 @@ defined( 'ABSPATH' ) || exit;
 final class Fallback_Server {
 
 	/**
+	 * Lookup chain.
+	 *
+	 * @var Lookup
+	 */
+	private Lookup $lookup;
+
+	/**
 	 * Returns the compiled config, `(): ?Compiled_Config`.
 	 *
 	 * @var \Closure
@@ -35,10 +42,11 @@ final class Fallback_Server {
 	 * Constructor.
 	 *
 	 * @param Lookup   $lookup        Lookup chain.
-	 * @param \Closure $config_loader Returns the compiled config or null, e.g. `Compiled_Config::load(...)`.
+	 * @param \Closure $config_loader Returns the compiled config or null, e.g. `\Closure::fromCallable( array( Compiled_Config::class, 'load' ) )`.
 	 * @phpstan-param \Closure(): ?Compiled_Config $config_loader
 	 */
-	public function __construct( private readonly Lookup $lookup, \Closure $config_loader ) {
+	public function __construct( Lookup $lookup, \Closure $config_loader ) {
+		$this->lookup        = $lookup;
 		$this->config_loader = $config_loader;
 	}
 

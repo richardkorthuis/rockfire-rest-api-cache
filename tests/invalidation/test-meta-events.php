@@ -267,4 +267,53 @@ class Test_Meta_Events extends Rfrac_Test_Case {
 		$this->assertContains( array( Invalidator::EVENT_META_ADDED, $context ), $seen );
 		$this->assertContains( array( Invalidator::EVENT_META_DELETED, $context ), $seen );
 	}
+
+	public function test_updating_an_existing_meta_key_queues_the_updated_event_with_context(): void {
+		$seen = array();
+		add_filter(
+			Hooks::INVALIDATION_TAGS,
+			static function ( $tags, $event, $context ) use ( &$seen ) {
+				$seen[] = array( $event, $context );
+				return $tags;
+			},
+			10,
+			3
+		);
+		add_filter( Hooks::FLUSH_ON_META_UPDATE, '__return_true' );
+		$id = $this->make_post();
+		add_post_meta( $id, 'field_x', 'a' );
+		$seen = array();
+		update_post_meta( $id, 'field_x', 'b' );
+		$context = array(
+			'meta_type' => 'post',
+			'meta_key'  => 'field_x',
+			'object_id' => $id,
+		);
+		$this->assertContains( array( Invalidator::EVENT_META_UPDATED, $context ), $seen );
+		$this->assertNotContains( array( Invalidator::EVENT_META_ADDED, $context ), $seen );
+		$this->assertNotContains( array( Invalidator::EVENT_META_DELETED, $context ), $seen );
+	}
+
+	public function test_an_action_other_than_added_or_deleted_maps_to_the_updated_event(): void {
+		$seen = array();
+		add_filter(
+			Hooks::INVALIDATION_TAGS,
+			static function ( $tags, $event, $context ) use ( &$seen ) {
+				$seen[] = array( $event, $context );
+				return $tags;
+			},
+			10,
+			3
+		);
+		add_filter( Hooks::FLUSH_ON_META_UPDATE, '__return_true' );
+		$id   = $this->make_post();
+		$seen = array();
+		( new Meta_Events( $this->inv, new Relevance( new Config() ) ) )->on_meta_change( 'post', 'zz', 0, $id, 'field_x', 'a' );
+		$context = array(
+			'meta_type' => 'post',
+			'meta_key'  => 'field_x',
+			'object_id' => $id,
+		);
+		$this->assertSame( array( array( Invalidator::EVENT_META_UPDATED, $context ) ), $seen );
+	}
 }

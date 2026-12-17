@@ -820,7 +820,7 @@ class Test_Repository extends Rfrac_Test_Case {
 		);
 		$this->assertSame( ( Entry_Query::MAX_PAGE - 1 ) * 500, $query->offset() );
 
-		$direct = new Entry_Query( per_page: Entry_Query::MAX_PER_PAGE, page: PHP_INT_MAX );
+		$direct = new Entry_Query( '', 'all', '', '', '', 'created_at', 'desc', Entry_Query::MAX_PER_PAGE, PHP_INT_MAX );
 		$this->assertSame( ( Entry_Query::MAX_PAGE - 1 ) * Entry_Query::MAX_PER_PAGE, $direct->offset(), 'A directly built query cannot overflow either.' );
 		$this->assertSame( array(), $this->repo->query( $direct ), 'A page far past the end lists nothing instead of a fatal.' );
 	}
@@ -831,15 +831,15 @@ class Test_Repository extends Rfrac_Test_Case {
 			$ids[] = Rfrac_Entry_Fixtures::insert_entry( array( 'cache_key' => str_repeat( (string) $i, 64 ) ) );
 		}
 
-		$query = new Entry_Query( orderby: 'id', order: 'asc', per_page: 0, page: 2 );
+		$query = new Entry_Query( '', 'all', '', '', '', 'id', 'asc', 0, 2 );
 		$this->assertSame( 1, $query->per_page );
 		$this->assertSame( 1, $query->offset() );
 		$rows = $this->repo->query( $query );
 		$this->assertCount( 1, $rows, 'LIMIT uses the clamped page size.' );
 		$this->assertSame( $ids[1], $rows[0]->id, 'And OFFSET the same one.' );
 
-		$this->assertSame( Entry_Query::MAX_PER_PAGE, ( new Entry_Query( per_page: 100000 ) )->per_page );
-		$this->assertSame( 1, ( new Entry_Query( page: -5 ) )->page );
+		$this->assertSame( Entry_Query::MAX_PER_PAGE, ( new Entry_Query( '', 'all', '', '', '', 'created_at', 'desc', 100000, 1 ) )->per_page );
+		$this->assertSame( 1, ( new Entry_Query( '', 'all', '', '', '', 'created_at', 'desc', Entry_Query::DEFAULT_PER_PAGE, -5 ) )->page );
 	}
 
 	public function test_get_tags_for_and_stats(): void {

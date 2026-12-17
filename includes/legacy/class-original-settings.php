@@ -128,13 +128,13 @@ final class Original_Settings {
 	/**
 	 * One option of the original plugin.
 	 *
-	 * @param string $suffix  The option name without `wp_rest_cache_`.
-	 * @param mixed  $default Returned when the option does not exist.
+	 * @param string $suffix   The option name without `wp_rest_cache_`.
+	 * @param mixed  $fallback Returned when the option does not exist.
 	 *
 	 * @return mixed
 	 */
-	public static function option( string $suffix, mixed $default = null ): mixed { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound -- The name of the argument is part of the signature of the reader.
-		return get_option( self::OPTION_PREFIX . $suffix, $default );
+	public static function option( string $suffix, $fallback = null ) {
+		return get_option( self::OPTION_PREFIX . $suffix, $fallback );
 	}
 
 	/**

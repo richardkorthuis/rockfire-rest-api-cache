@@ -65,7 +65,7 @@ class Test_Currency_Cookies extends Rfrac_Wc_E2e_Test_Case {
 	 *
 	 * @return void
 	 */
-	private function declare_cookies( mixed $declaration ): void {
+	private function declare_cookies( $declaration ): void {
 		add_filter( Hooks::WC_CURRENCY_COOKIES, static fn() => $declaration );
 	}
 
@@ -138,7 +138,7 @@ class Test_Currency_Cookies extends Rfrac_Wc_E2e_Test_Case {
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function cur( mixed $value ): array {
+	private function cur( $value ): array {
 		return array( self::COOKIE => $value );
 	}
 
@@ -276,7 +276,7 @@ class Test_Currency_Cookies extends Rfrac_Wc_E2e_Test_Case {
 	 *
 	 * @param mixed $declared What the filter returns.
 	 */
-	public function test_a_declaration_that_is_not_an_array_is_returned_as_it_is( mixed $declared ): void {
+	public function test_a_declaration_that_is_not_an_array_is_returned_as_it_is( $declared ): void {
 		$this->declare_cookies( $declared );
 
 		$this->assertSame( $declared, ( new Currency_Cookies() )->route_cookies( array(), '/wc/store/v1/products' ) );
@@ -426,7 +426,7 @@ class Test_Currency_Cookies extends Rfrac_Wc_E2e_Test_Case {
 		$this->assertSame( 'HIT', $h->hit_header( 'X-Rfrac-Cache' ) );
 		$this->assertSame( $eur, $h->output );
 
-		// USD: never served the EUR body; it is a miss that stores its own entry.
+		// USD is never served the EUR body; it is a miss that stores its own entry.
 		$h->request( $uri, array(), $this->cur( 'USD' ) );
 		$usd = $h->miss( '/wc/store/v1/products' );
 		$this->assertNotNull( $usd, 'USD does not hit the EUR entry.' );
@@ -453,7 +453,7 @@ class Test_Currency_Cookies extends Rfrac_Wc_E2e_Test_Case {
 		$before = Rfrac_Serving_Harness::database_dump();
 		$h->request( $uri, array(), $this->cur( 'GBP' ) );
 		$this->assertFalse( $h->lookup(), 'GBP is not served.' );
-		$this->assertSame( Bypass_Reason::VARY_COOKIE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE(), Request_State::decision()->reason );
 		$h->serve( '/wc/store/v1/products' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		$this->assertSame( 3, Rfrac_Entry_Fixtures::count(), 'GBP stores nothing.' );

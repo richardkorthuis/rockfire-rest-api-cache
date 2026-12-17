@@ -9,6 +9,8 @@
 
 namespace Rockfire\Rest_Api_Cache\Legacy;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -20,11 +22,20 @@ defined( 'ABSPATH' ) || exit;
  * finding is about, never a message id. The `message` is a short human-readable sentence, truncated
  * to {@see self::MAX_MESSAGE} characters.
  *
+ * The fields are private and read as properties through {@see Read_Only_Trait}.
+ *
  * @since 1.0.0
+ *
+ * @property-read string $status  One of {@see self::STATUSES}.
+ * @property-read string $code    Stable machine-readable reason.
+ * @property-read string $subject The identifier the finding is about (data, never a message id).
+ * @property-read string $message Short human-readable sentence, at most {@see self::MAX_MESSAGE} characters.
  *
  * @phpstan-type FindingData array{status:string, code:string, subject:string, message:string}
  */
 final class Finding {
+
+	use Read_Only_Trait;
 
 	/**
 	 * Status: the thing was imported as it was.
@@ -80,28 +91,28 @@ final class Finding {
 	 *
 	 * @var string
 	 */
-	public readonly string $status;
+	private string $status;
 
 	/**
 	 * Stable machine-readable reason.
 	 *
 	 * @var string
 	 */
-	public readonly string $code;
+	private string $code;
 
 	/**
 	 * The identifier the finding is about (data, never a message id).
 	 *
 	 * @var string
 	 */
-	public readonly string $subject;
+	private string $subject;
 
 	/**
 	 * Short human-readable sentence, at most {@see self::MAX_MESSAGE} characters.
 	 *
 	 * @var string
 	 */
-	public readonly string $message;
+	private string $message;
 
 	/**
 	 * Create a finding.
@@ -157,7 +168,7 @@ final class Finding {
 	 *
 	 * @return self|null Null when the value is not a well-formed finding.
 	 */
-	public static function from_array( mixed $value ): ?self {
+	public static function from_array( $value ): ?self {
 		if ( ! is_array( $value ) ) {
 			return null;
 		}

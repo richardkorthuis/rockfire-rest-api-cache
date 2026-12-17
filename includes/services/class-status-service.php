@@ -48,7 +48,7 @@ class Status_Service {
 	 * @var Store_Interface|\Closure
 	 * @phpstan-var Store_Interface|\Closure(): Store_Interface
 	 */
-	private Store_Interface|\Closure $store;
+	private $store;
 
 	/**
 	 * Schema.
@@ -95,7 +95,7 @@ class Status_Service {
 	 * @param Mu_Installer             $mu_installer  Must-use installer.
 	 * @param Cache_Service            $cache_service Cache service.
 	 */
-	public function __construct( Config $config, Store_Interface|\Closure $store, Schema $schema, Mu_Installer $mu_installer, Cache_Service $cache_service ) {
+	public function __construct( Config $config, $store, Schema $schema, Mu_Installer $mu_installer, Cache_Service $cache_service ) {
 		$this->config        = $config;
 		$this->store         = $store;
 		$this->schema        = $schema;

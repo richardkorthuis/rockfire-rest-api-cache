@@ -102,7 +102,7 @@ final class Tag_Bridge {
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function after_callbacks( mixed $response, mixed $handler = null, mixed $request = null ): mixed {
+	public function after_callbacks( $response, $handler = null, $request = null ) {
 		unset( $handler );
 		if ( ! $this->collector->is_dispatching() || ! self::is_hooked() ) {
 			return $response;
@@ -143,7 +143,7 @@ final class Tag_Bridge {
 	 *
 	 * @return mixed The tags, unchanged.
 	 */
-	public function collected_tags( mixed $tags, mixed $request = null, mixed $data = null ): mixed {
+	public function collected_tags( $tags, $request = null, $data = null ) {
 		unset( $request, $data );
 		if ( false === has_action( 'wp_rest_cache/insert_cache_relation' ) || null === self::cacheable_context() || ! ( is_string( $tags ) || is_iterable( $tags ) ) ) {
 			return $tags;
@@ -166,7 +166,7 @@ final class Tag_Bridge {
 	 *
 	 * @return void
 	 */
-	private function tag( mixed $payload, Request_Context $context ): void {
+	private function tag( $payload, Request_Context $context ): void {
 		$json = wp_json_encode( $payload );
 		if ( ! is_string( $json ) ) {
 			return; // The capture refuses a response it cannot encode itself.
@@ -213,8 +213,8 @@ final class Tag_Bridge {
 	 *
 	 * @return mixed The filtered value; the first argument unchanged when a callback throws.
 	 */
-	private function ask_filter( string $name, array $args ): mixed {
-		return $this->guarded( $name, static fn(): mixed => Bridge::filter( $name, $args ) );
+	private function ask_filter( string $name, array $args ) {
+		return $this->guarded( $name, static fn() => Bridge::filter( $name, $args ) );
 	}
 
 	/**
@@ -230,7 +230,7 @@ final class Tag_Bridge {
 	private function ask_action( string $name, array $args ): void {
 		$this->guarded(
 			$name,
-			static function () use ( $name, $args ): mixed {
+			static function () use ( $name, $args ) {
 				Bridge::action( $name, $args );
 				return null;
 			}
@@ -253,13 +253,13 @@ final class Tag_Bridge {
 	 *
 	 * @return mixed What the run returns.
 	 */
-	private function guarded( string $name, \Closure $run ): mixed {
+	private function guarded( string $name, \Closure $run ) {
 		if ( false === has_filter( $name ) ) {
 			return $run();
 		}
 
 		$completed = false;
-		$marker    = static function ( mixed $value = null ) use ( &$completed ): mixed {
+		$marker    = static function ( $value = null ) use ( &$completed ) {
 			$completed = true;
 			return $value;
 		};
@@ -287,7 +287,7 @@ final class Tag_Bridge {
 	 *
 	 * @phpstan-return list<int|string>
 	 */
-	private static function ids( mixed $body, bool $single ): array {
+	private static function ids( $body, bool $single ): array {
 		if ( $single ) {
 			$id = self::id_of( $body );
 			return null === $id ? array() : array( $id );
@@ -312,7 +312,7 @@ final class Tag_Bridge {
 	 *
 	 * @return int|string|null Null when it is not an object or has no ID.
 	 */
-	private static function id_of( mixed $item ): int|string|null {
+	private static function id_of( $item ) {
 		if ( ! is_object( $item ) ) {
 			return null;
 		}

@@ -51,7 +51,7 @@ final class Shape_Parser {
 	 * @return string[] Normalised, sorted tags.
 	 * @phpstan-return list<string>
 	 */
-	public function parse( mixed $data ): array {
+	public function parse( $data ): array {
 		$state = array(
 			'tags'  => array(),
 			'nodes' => 0,
@@ -70,7 +70,7 @@ final class Shape_Parser {
 	 *
 	 * @return void
 	 */
-	private function walk( mixed $value, int $depth, array &$state ): void {
+	private function walk( $value, int $depth, array &$state ): void {
 		if ( ! is_array( $value ) && ! is_object( $value ) ) {
 			return;
 		}
@@ -205,7 +205,7 @@ final class Shape_Parser {
 	 *
 	 * @return int|null
 	 */
-	private static function to_id( mixed $value ): ?int {
+	private static function to_id( $value ): ?int {
 		if ( is_int( $value ) ) {
 			return $value > 0 ? $value : null;
 		}
@@ -223,7 +223,7 @@ final class Shape_Parser {
 	 *
 	 * @return bool
 	 */
-	private static function is_post_type( mixed $value ): bool {
+	private static function is_post_type( $value ): bool {
 		return is_string( $value ) && '' !== $value && post_type_exists( $value );
 	}
 
@@ -234,7 +234,7 @@ final class Shape_Parser {
 	 *
 	 * @return bool
 	 */
-	private static function is_taxonomy( mixed $value ): bool {
+	private static function is_taxonomy( $value ): bool {
 		return is_string( $value ) && '' !== $value && taxonomy_exists( $value );
 	}
 
@@ -245,7 +245,7 @@ final class Shape_Parser {
 	 *
 	 * @return bool
 	 */
-	private static function links_to_users( mixed $links ): bool {
+	private static function links_to_users( $links ): bool {
 		$href = is_array( $links ) && isset( $links['collection'][0]['href'] ) ? $links['collection'][0]['href'] : null;
 		return is_string( $href ) && str_ends_with( $href, '/wp/v2/users' );
 	}

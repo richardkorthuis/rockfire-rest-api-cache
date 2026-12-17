@@ -279,8 +279,10 @@ class Test_Tools_Page extends Rfrac_Test_Case {
 	}
 
 	public function test_flush_url_flushes_the_entries_of_the_url(): void {
-		$url    = rest_url( 'wp/v2/posts' ) . '?page=7';
-		$hasher = ( new ReflectionProperty( Plugin::instance()->invalidator(), 'url_hasher' ) )->getValue( Plugin::instance()->invalidator() );
+		$url      = rest_url( 'wp/v2/posts' ) . '?page=7';
+		$property = new ReflectionProperty( Plugin::instance()->invalidator(), 'url_hasher' );
+		$property->setAccessible( true );
+		$hasher = $property->getValue( Plugin::instance()->invalidator() );
 		$id     = Rfrac_Entry_Fixtures::insert_entry(
 			array(
 				'request'  => '/wp/v2/posts?page=7',

@@ -102,7 +102,7 @@ final class Coexistence_Notice {
 	 *
 	 * @return void
 	 */
-	public static function on_plugin_activated( mixed $plugin = '', mixed $network_wide = false ): void {
+	public static function on_plugin_activated( $plugin = '', $network_wide = false ): void {
 		if ( ! is_string( $plugin ) || ! self::starts_episode( $plugin ) ) {
 			return;
 		}
@@ -199,7 +199,7 @@ final class Coexistence_Notice {
 	 *
 	 * @return int
 	 */
-	private static function episodes( mixed $stored ): int {
+	private static function episodes( $stored ): int {
 		return is_numeric( $stored ) ? max( 0, (int) $stored ) : 0;
 	}
 

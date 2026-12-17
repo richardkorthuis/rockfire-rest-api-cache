@@ -124,7 +124,9 @@ class Test_E2e_Flush_Epoch extends Rfrac_E2e_Test_Case {
 	private function take_down(): int {
 		wp_update_post( array( 'ID' => $this->post_id, 'post_status' => 'private' ) ); // phpcs:ignore WordPress.Arrays.MultipleStatementAlignment
 		$this->assertNotNull( $this->h );
-		$plugin = ( new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' ) )->getValue( $this->h );
+		$property = new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' );
+		$property->setAccessible( true );
+		$plugin = $property->getValue( $this->h );
 		$this->assertInstanceOf( Plugin::class, $plugin );
 		return $plugin->invalidator()->commit();
 	}
@@ -302,7 +304,7 @@ class Test_E2e_Flush_Epoch extends Rfrac_E2e_Test_Case {
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertNotNull( Compiled_Config::load(), 'Precondition: the capture sees a configuration.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No entry was stored.' );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count_tags(), 'No tag was stored.' );
 		$this->assertSame( $before, $this->epoch(), 'Refusing flushes nothing.' );
@@ -323,7 +325,7 @@ class Test_E2e_Flush_Epoch extends Rfrac_E2e_Test_Case {
 		$h->request( '/wp-json' . $this->post_route() );
 		$this->assertNotNull( $h->miss( $this->post_route() ), 'No lookup could serve a hit.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ), 'Precondition: the first request was refused on the ' . $path . ' path.' );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'Precondition: the first request stored nothing.' );
 		$this->assert_no_lookup_failure_recorded();
 
@@ -404,7 +406,7 @@ class Test_E2e_Flush_Epoch extends Rfrac_E2e_Test_Case {
 		$this->assertNotSame( '', $config->fingerprint(), 'The snapshot was rebuilt.' );
 		$this->assertFalse( $config->pending_discovery(), 'The snapshot is no longer pending.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No entry was stored.' );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count_tags(), 'No tag was stored.' );
 		$this->assertSame( $before, $this->epoch(), 'Refusing flushes nothing.' );
@@ -424,7 +426,7 @@ class Test_E2e_Flush_Epoch extends Rfrac_E2e_Test_Case {
 		// Request 1: refused, and the live request rebuilds the snapshot.
 		$h->request( '/wp-json' . $this->post_route() );
 		$this->assertNotNull( $h->miss( $this->post_route() ), 'No lookup could serve a hit.' );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $h->live_header( 'X-Rfrac-Cache-Reason' ), 'Precondition: the first request was refused on the ' . $path . ' path.' );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ), 'Precondition: the first request was refused on the ' . $path . ' path.' );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'Precondition: the first request stored nothing.' );
 
 		// Request 2: the lookup runs on the rebuilt snapshot, misses and records the epoch, and the response is stored.

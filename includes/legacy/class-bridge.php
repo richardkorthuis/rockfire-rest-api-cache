@@ -42,7 +42,7 @@ final class Bridge {
 	 *
 	 * @throws \InvalidArgumentException When the hook is not bridged.
 	 */
-	public static function filter( string $name, array $args ): mixed {
+	public static function filter( string $name, array $args ) {
 		$replacement = self::replacement( $name );
 		if ( false === has_filter( $name ) ) {
 			return $args[0] ?? null;

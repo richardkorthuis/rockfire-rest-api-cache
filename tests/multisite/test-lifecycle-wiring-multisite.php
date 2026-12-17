@@ -201,14 +201,14 @@ class Test_Lifecycle_Wiring_Multisite extends Rfrac_Test_Case {
 
 		$this->assertFileExists( $target, 'The network-shared file is not deleted by a site administrator.' );
 		$this->assertSame( $legacy, file_get_contents( $target ), 'Nor overwritten.' );
-		$this->assertSame( Mu_Status::OUTDATED, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $this->plugin->mu_installer()->status() );
 		$this->assertTrue( $this->has_table_pair( get_current_blog_id() ), 'The site is still set up.' );
 
 		$this->as_super_admin();
 		$this->plugin->status_service()->install_mu();
 
 		$this->assertNotSame( $legacy, file_get_contents( $target ), 'The install button of a network administrator replaces the legacy loader.' );
-		$this->assertSame( Mu_Status::CURRENT, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $this->plugin->mu_installer()->status() );
 	}
 
 	public function test_network_activation_without_a_user_leaves_the_must_use_file_to_the_install_button(): void {
@@ -222,24 +222,24 @@ class Test_Lifecycle_Wiring_Multisite extends Rfrac_Test_Case {
 		$this->plugin->status_service()->install_mu();
 
 		$this->assertFileExists( $this->plugin->mu_installer()->target_path() );
-		$this->assertSame( Mu_Status::CURRENT, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $this->plugin->mu_installer()->status() );
 	}
 
 	public function test_the_activated_hook_writes_a_missing_file_only_for_a_super_admin(): void {
 		$installer = $this->plugin->mu_installer();
-		$this->assertSame( Mu_Status::MISSING, $installer->status() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 
 		wp_set_current_user( 0 );
 		do_action( Hooks::ACTIVATED );
-		$this->assertSame( Mu_Status::MISSING, $installer->status(), 'User 0 (WP-CLI) leaves it missing.' );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status(), 'User 0 (WP-CLI) leaves it missing.' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		do_action( Hooks::ACTIVATED );
-		$this->assertSame( Mu_Status::MISSING, $installer->status(), 'A site administrator leaves it missing.' );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status(), 'A site administrator leaves it missing.' );
 
 		$this->as_super_admin();
 		do_action( Hooks::ACTIVATED );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 	}
 
 	public function test_network_activation_by_a_super_admin_writes_the_must_use_file(): void {

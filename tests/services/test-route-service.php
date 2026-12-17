@@ -1002,6 +1002,7 @@ class Test_Route_Service extends Rfrac_Test_Case {
 		$this->assertNotNull( $last );
 		$this->assertSame( 'routes', $last['context'] );
 		$this->assertStringContainsString( '/broken/v1/(?P<x', $last['message'] );
+		$this->assertSame( 'The pattern of route /broken/v1/(?P<x could not be matched: Internal error', $last['message'] );
 	}
 
 	/**

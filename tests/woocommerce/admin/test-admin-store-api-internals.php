@@ -41,7 +41,12 @@ class Test_Admin_Store_Api_Internals extends Rfrac_Wc_Admin_Test_Case {
 		foreach ( $wp_filter['woocommerce_blocks_pre_get_routes_from_namespace']->callbacks as $callbacks ) {
 			foreach ( $callbacks as $callback ) {
 				$function = $callback['function'];
-				if ( $function instanceof Closure && StoreApi::class === ( new ReflectionFunction( $function ) )->getClosureScopeClass()?->getName() ) {
+				if ( ! $function instanceof Closure ) {
+					continue;
+				}
+
+				$scope = ( new ReflectionFunction( $function ) )->getClosureScopeClass();
+				if ( null !== $scope && StoreApi::class === $scope->getName() ) {
 					++$count;
 				}
 			}

@@ -68,7 +68,7 @@ class Test_E2e_Visitor_Vary extends Rfrac_E2e_Test_Case {
 	 *
 	 * @return array<string,mixed>
 	 */
-	private function cur( mixed $value ): array {
+	private function cur( $value ): array {
 		return array( 'rfrac_cur' => $value );
 	}
 
@@ -87,7 +87,7 @@ class Test_E2e_Visitor_Vary extends Rfrac_E2e_Test_Case {
 		$h->request( '/wp-json/wp/v2/posts' );
 
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served.' );
-		$this->assertSame( Bypass_Reason::VISITOR_VARIES, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::VISITOR_VARIES(), Request_State::decision()->reason );
 		$this->assertSame( array(), $h->table_queries( 'SELECT' ), 'The cache is not even read.' );
 
 		$h->serve( '/wp/v2/posts' );
@@ -137,7 +137,7 @@ class Test_E2e_Visitor_Vary extends Rfrac_E2e_Test_Case {
 		// A value outside the allow-list: neither served nor stored.
 		$h->request( '/wp-json/wp/v2/posts', array(), $this->cur( 'GBP' ) );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::VARY_COOKIE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE(), Request_State::decision()->reason );
 		$h->serve( '/wp/v2/posts' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		$this->assertSame( 3, Rfrac_Entry_Fixtures::count(), 'GBP stores nothing.' );
@@ -145,7 +145,7 @@ class Test_E2e_Visitor_Vary extends Rfrac_E2e_Test_Case {
 		// A cookie sent as an array (`rfrac_cur[]=x`) is no value either.
 		$h->request( '/wp-json/wp/v2/posts', array(), $this->cur( array( 'x' ) ) );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::VARY_COOKIE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE(), Request_State::decision()->reason );
 		$this->assertNoFailures();
 	}
 
@@ -192,7 +192,7 @@ class Test_E2e_Visitor_Vary extends Rfrac_E2e_Test_Case {
 		$h->serve( '/wp/v2/posts' );
 
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
-		$this->assertSame( Bypass_Reason::VARY_COOKIE->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No entry is stored without the declared cookie in its key.' );
 		$this->assertNoFailures();
 	}

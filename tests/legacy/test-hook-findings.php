@@ -476,7 +476,7 @@ class Test_Hook_Findings extends Rfrac_Test_Case {
 		add_filter( 'wp_rest_cache/cache_key', '__return_empty_string' );
 		add_filter(
 			'pre_update_option_' . Names::OPTION_LEGACY_FINDINGS,
-			static function (): never {
+			static function (): void {
 				throw new RuntimeException( 'The database is gone.' );
 			}
 		);

@@ -112,7 +112,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$installer = $this->installer( $dir, $dir . '/nope.php' );
 
 		$this->assertNull( $installer->desired_content() );
-		$this->assertSame( Mu_Status::MISSING, $installer->install() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->install() );
 		$this->assertSame( 'template_unreadable', $installer->last_result()['code'] );
 	}
 
@@ -129,13 +129,13 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 	public function test_install_writes_the_file_atomically(): void {
 		$dir       = $this->temp_dir();
 		$installer = $this->installer( $dir );
-		$this->assertSame( Mu_Status::MISSING, $installer->status() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 		$this->assertSame( 'fallback', $installer->mode() );
 
 		$status = $installer->install();
 
-		$this->assertSame( Mu_Status::CURRENT, $status );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $status );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 		$this->assertSame( 'early', $installer->mode() );
 		$this->assertFileExists( $installer->target_path() );
 		$this->assertSame( $installer->desired_content(), file_get_contents( $installer->target_path() ) );
@@ -147,7 +147,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$dir       = $this->temp_dir( false ) . '/nested/mu-plugins';
 		$installer = $this->installer( $dir );
 
-		$this->assertSame( Mu_Status::CURRENT, $installer->install() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->install() );
 	}
 
 	// ---------- The install blocker ----------
@@ -228,7 +228,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 
 		$this->assertSame( 'file_mods_disallowed', $installer->install_blocker() );
 		$this->assertNull( $installer->install_blocker( false ) );
-		$this->assertSame( Mu_Status::CURRENT, $installer->install( false ) );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->install( false ) );
 		$this->assertSame( 'installed', $installer->last_result()['code'] );
 		$this->assertSame( $installer->desired_content(), file_get_contents( $installer->target_path() ) );
 
@@ -256,7 +256,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$dir       = $this->temp_dir();
 		$installer = $this->installer( $dir );
 		file_put_contents( $installer->target_path(), "<?php // old\n" );
-		$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 		$this->assertSame( 'fallback', $installer->mode() );
 
 		ob_start();
@@ -264,7 +264,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$output = ob_get_clean();
 
 		$this->assertSame( '', $output );
-		$this->assertSame( Mu_Status::CURRENT, $status );
+		$this->assertSame( Mu_Status::CURRENT(), $status );
 		$this->assertSame( array(), $this->leftovers( $dir ) );
 	}
 
@@ -277,7 +277,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$status = $installer->install();
 		$this->assertSame( '', ob_get_clean() );
 
-		$this->assertSame( Mu_Status::MISSING, $status );
+		$this->assertSame( Mu_Status::MISSING(), $status );
 		$this->assertSame( 'not_writable', $installer->last_result()['code'] );
 		$this->assertSame( array(), $this->leftovers( $base ) );
 	}
@@ -297,7 +297,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$status = $installer->install();
 
 		chmod( $dir, 0755 );
-		$this->assertSame( Mu_Status::MISSING, $status );
+		$this->assertSame( Mu_Status::MISSING(), $status );
 		$this->assertSame( 'not_writable', $installer->last_result()['code'] );
 		$this->assertSame( array(), $this->leftovers( $dir ) );
 		$this->assertFileDoesNotExist( $installer->target_path() );
@@ -310,7 +310,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 
 		$status = $installer->install();
 
-		$this->assertSame( Mu_Status::MISSING, $status );
+		$this->assertSame( Mu_Status::MISSING(), $status );
 		$this->assertSame( 'rename_failed', $installer->last_result()['code'] );
 		$this->assertSame( array(), $this->leftovers( $dir ) );
 	}
@@ -324,14 +324,14 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$dir       = $this->temp_dir();
 		$installer = $this->installer( $dir );
 
-		$this->assertSame( Mu_Status::DISABLED, $installer->status() );
+		$this->assertSame( Mu_Status::DISABLED(), $installer->status() );
 		$this->assertSame( 'disabled', $installer->install_blocker() );
-		$this->assertSame( Mu_Status::DISABLED, $installer->install() );
+		$this->assertSame( Mu_Status::DISABLED(), $installer->install() );
 		$this->assertSame( 'disabled', $installer->last_result()['code'] );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$this->assertSame( Mu_Status::DISABLED, $installer->ensure_installed() );
+		$this->assertSame( Mu_Status::DISABLED(), $installer->ensure_installed() );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 		$this->assertSame( 'fallback', $installer->mode() );
 		$this->remove_dir( $dir );
@@ -357,22 +357,22 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$installer = $this->installer( $this->temp_dir() );
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'plugins' => array( self::BASENAME ) ) );
-		$this->assertSame( Mu_Status::MISSING, $installer->status() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'action' => 'update', 'plugin' => self::BASENAME ) );
-		$this->assertSame( Mu_Status::MISSING, $installer->status() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 		$this->assertNull( get_option( Mu_Installer::OPTION_NOTICE, null ), 'No install was attempted.' );
 	}
 
 	public function test_after_upgrade_refreshes_an_outdated_template_copy(): void {
 		$installer = $this->installer( $this->temp_dir() );
 		$this->write_outdated_template_copy( $installer );
-		$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'plugins' => array( 'other/other.php', self::BASENAME ) ) );
 
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 		$this->assertSame( $installer->desired_content(), file_get_contents( $installer->target_path() ) );
 	}
 
@@ -384,7 +384,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$this->assertSame( $old, file_get_contents( $installer->target_path() ) );
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'action' => 'update', 'plugin' => self::BASENAME ) );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 	}
 
 	public function test_after_upgrade_does_nothing_for_another_plugin_or_a_theme(): void {
@@ -396,7 +396,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'theme', 'themes' => array( 'twentytwentyfive' ) ) );
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin' ) );
 
-		$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 		$this->assertSame( $old, file_get_contents( $installer->target_path() ) );
 	}
 
@@ -406,7 +406,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'plugins' => array( self::BASENAME ) ) );
 
-		$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 		$this->assertSame( "<?php // changed\n", file_get_contents( $installer->target_path() ) );
 		$this->assertNull( get_option( Mu_Installer::OPTION_NOTICE, null ), 'No install was attempted.' );
 	}
@@ -423,7 +423,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'plugins' => array( self::BASENAME ) ) );
 
 		clearstatcache( true, $installer->target_path() );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 		$this->assertSame( $content, file_get_contents( $installer->target_path() ) );
 		$this->assertSame( $past, filemtime( $installer->target_path() ) );
 		$this->assertNull( get_option( Mu_Installer::OPTION_NOTICE, null ), 'No install was attempted.' );
@@ -437,7 +437,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		$status = $installer->install();
 		$this->assertSame( '', ob_get_clean(), 'No credentials form.' );
 
-		$this->assertSame( Mu_Status::MISSING, $status );
+		$this->assertSame( Mu_Status::MISSING(), $status );
 		$this->assertSame( 'not_direct', $installer->last_result()['code'] );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 	}
@@ -448,7 +448,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 		file_put_contents( $target, "<?php\n/**\n * RFRAC Template: 0\n */\n" );
 		$installer = $this->installer( $dir, $dir . '/nope.php' );
 
-		$this->assertSame( Mu_Status::OUTDATED, $installer->ensure_installed() );
+		$this->assertSame( Mu_Status::OUTDATED(), $installer->ensure_installed() );
 		$this->assertSame( 'template_unreadable', $installer->last_result()['code'] );
 		$this->assertFileExists( $target );
 	}
@@ -468,7 +468,7 @@ class Test_Mu_Installer extends Rfrac_Test_Case {
 	public function test_ensure_installed_deletes_a_legacy_loader_it_cannot_replace(): void {
 		$installer = $this->legacy_loader_that_cannot_be_replaced();
 
-		$this->assertSame( Mu_Status::MISSING, $installer->ensure_installed() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->ensure_installed() );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 	}
 

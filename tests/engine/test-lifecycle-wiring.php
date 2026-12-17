@@ -71,7 +71,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 		$config = Compiled_Config::load();
 		$this->assertNotNull( $config );
 		$this->assertTrue( $config->pending_discovery() );
-		$this->assertSame( Mu_Status::CURRENT, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $this->plugin->mu_installer()->status() );
 	}
 
 	public function test_single_site_activation_without_a_user_installs_the_must_use_file(): void {
@@ -79,7 +79,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 
 		Activator::activate();
 
-		$this->assertSame( Mu_Status::CURRENT, $this->plugin->mu_installer()->status(), 'Single-site activation is not gated on the current user.' );
+		$this->assertSame( Mu_Status::CURRENT(), $this->plugin->mu_installer()->status(), 'Single-site activation is not gated on the current user.' );
 	}
 
 	public function test_activation_without_a_writable_must_use_directory_leaves_it_missing(): void {
@@ -87,7 +87,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 
 		Activator::activate();
 
-		$this->assertSame( Mu_Status::MISSING, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::MISSING(), $this->plugin->mu_installer()->status() );
 		$this->assertSame( 'not_direct', $this->plugin->mu_installer()->last_result()['code'] ?? null );
 		$this->assertTrue( Compiled_Config::load()->pending_discovery(), 'The plugin still works in fallback mode.' );
 	}
@@ -102,7 +102,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 		Activator::activate();
 
 		$this->assertFileDoesNotExist( $this->mu_file );
-		$this->assertSame( Mu_Status::MISSING, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::MISSING(), $this->plugin->mu_installer()->status() );
 	}
 
 	public function test_activation_keeps_an_outdated_template_file_it_cannot_replace(): void {
@@ -114,7 +114,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 
 		Activator::activate();
 
-		$this->assertSame( Mu_Status::OUTDATED, $this->plugin->mu_installer()->status(), 'The early server ignores a mismatching template.' );
+		$this->assertSame( Mu_Status::OUTDATED(), $this->plugin->mu_installer()->status(), 'The early server ignores a mismatching template.' );
 	}
 
 	public function test_activation_replaces_a_legacy_must_use_file(): void {
@@ -125,7 +125,7 @@ class Test_Lifecycle_Wiring extends Rfrac_Test_Case {
 
 		Activator::activate();
 
-		$this->assertSame( Mu_Status::CURRENT, $this->plugin->mu_installer()->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $this->plugin->mu_installer()->status() );
 	}
 
 	public function test_reactivation_flushes_stale_entries(): void {

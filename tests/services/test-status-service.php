@@ -163,7 +163,7 @@ class Test_Status_Service extends Rfrac_Test_Case {
 		$this->assertSame( Schema::VERSION, $status->db_version_expected );
 		$this->assertSame( (int) get_option( Names::OPTION_DB_VERSION, 0 ), $status->db_version );
 		$this->assertSame( $installer->mode(), $status->mu_mode );
-		$this->assertSame( Mu_Status::MISSING, $status->mu_status );
+		$this->assertSame( Mu_Status::MISSING(), $status->mu_status );
 		$this->assertSame( 'fallback', $status->mu_mode );
 		$this->assertSame( $installer->target_path(), $status->mu_target_path );
 		$this->assertSame( $installer->template_path(), $status->mu_template_path );
@@ -254,26 +254,26 @@ class Test_Status_Service extends Rfrac_Test_Case {
 		$missing = $service->mu_status();
 
 		$recorder->stop();
-		$this->assertSame( Mu_Status::MISSING, $missing );
+		$this->assertSame( Mu_Status::MISSING(), $missing );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_entries/' ), 'No stats query.' );
 
 		file_put_contents( $installer->target_path(), "<?php // old\n" );
-		$this->assertSame( Mu_Status::OUTDATED, $service->mu_status() );
+		$this->assertSame( Mu_Status::OUTDATED(), $service->mu_status() );
 
 		$service->install_mu();
-		$this->assertSame( Mu_Status::CURRENT, $service->mu_status() );
+		$this->assertSame( Mu_Status::CURRENT(), $service->mu_status() );
 	}
 
 	public function test_install_mu_delegates_and_refreshes_the_snapshot(): void {
 		$installer = $this->installer();
 		$service   = $this->service( $installer );
-		$this->assertSame( Mu_Status::MISSING, $service->get()->mu_status );
+		$this->assertSame( Mu_Status::MISSING(), $service->get()->mu_status );
 
 		$result = $service->install_mu();
 
-		$this->assertSame( Mu_Status::CURRENT, $result );
+		$this->assertSame( Mu_Status::CURRENT(), $result );
 		$this->assertFileExists( $installer->target_path() );
-		$this->assertSame( Mu_Status::CURRENT, $service->get()->mu_status );
+		$this->assertSame( Mu_Status::CURRENT(), $service->get()->mu_status );
 		$this->assertSame( 'early', $service->get()->mu_mode );
 	}
 
@@ -281,11 +281,11 @@ class Test_Status_Service extends Rfrac_Test_Case {
 		$installer = $this->installer();
 		file_put_contents( $installer->target_path(), "<?php // old\n" );
 		$service = $this->service( $installer );
-		$this->assertSame( Mu_Status::OUTDATED, $service->get()->mu_status );
+		$this->assertSame( Mu_Status::OUTDATED(), $service->get()->mu_status );
 
-		$this->assertSame( Mu_Status::CURRENT, $service->install_mu() );
+		$this->assertSame( Mu_Status::CURRENT(), $service->install_mu() );
 
-		$this->assertSame( Mu_Status::CURRENT, $service->get()->mu_status, 'The install dropped the memoised snapshot.' );
+		$this->assertSame( Mu_Status::CURRENT(), $service->get()->mu_status, 'The install dropped the memoised snapshot.' );
 	}
 
 	public function test_install_mu_removes_an_unreplaceable_legacy_loader(): void {
@@ -293,13 +293,13 @@ class Test_Status_Service extends Rfrac_Test_Case {
 		file_put_contents( $installer->target_path(), "<?php\n/**\n * Plugin Name: REST API Cache - Must-Use Plugin\n */\n" );
 		add_filter( 'file_mod_allowed', '__return_false' );
 		$service = $this->service( $installer );
-		$this->assertSame( Mu_Status::OUTDATED, $service->get()->mu_status );
+		$this->assertSame( Mu_Status::OUTDATED(), $service->get()->mu_status );
 
 		$result = $service->install_mu();
 
-		$this->assertSame( Mu_Status::MISSING, $result );
+		$this->assertSame( Mu_Status::MISSING(), $result );
 		$this->assertFileDoesNotExist( $installer->target_path() );
-		$this->assertSame( Mu_Status::MISSING, $service->get()->mu_status, 'The deletion dropped the memoised snapshot.' );
+		$this->assertSame( Mu_Status::MISSING(), $service->get()->mu_status, 'The deletion dropped the memoised snapshot.' );
 	}
 
 	public function test_a_flush_or_a_maintenance_run_in_the_same_request_refreshes_the_snapshot(): void {

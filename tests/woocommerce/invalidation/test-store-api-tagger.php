@@ -375,7 +375,7 @@ class Test_Store_Api_Tagger extends Rfrac_Test_Case {
 		$tags = $this->collect( '/wc/store/v1/products' );
 
 		$this->assertNull( $tags );
-		$this->assertSame( Bypass_Reason::ERROR, $this->collector->refusal() );
+		$this->assertSame( Bypass_Reason::ERROR(), $this->collector->refusal() );
 		$this->assertSame( 'tags', Failure_Recorder::last()['context'] ?? null );
 	}
 

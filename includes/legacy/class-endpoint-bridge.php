@@ -214,7 +214,7 @@ final class Endpoint_Bridge {
 	 *
 	 * @return mixed The rules.
 	 */
-	public function route_rules( mixed $rules, mixed $sources = [], mixed $routes = [] ): mixed {
+	public function route_rules( $rules, $sources = [], $routes = [] ) {
 		if ( ! is_array( $rules ) ) {
 			return $rules;
 		}

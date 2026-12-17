@@ -99,7 +99,9 @@ class Test_Cli_Import_Legacy_Network extends Rfrac_Test_Case {
 		);
 		$this->logger = new \WP_CLI\Loggers\Execution();
 		\WP_CLI::set_logger( $this->logger );
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, true );
+		$capture_exit = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$capture_exit->setAccessible( true );
+		$capture_exit->setValue( null, true );
 
 		$this->launched = array();
 		$this->answers  = array();
@@ -112,7 +114,9 @@ class Test_Cli_Import_Legacy_Network extends Rfrac_Test_Case {
 	}
 
 	public function tear_down() {
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, false );
+		$capture_exit = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$capture_exit->setAccessible( true );
+		$capture_exit->setValue( null, false );
 		global $wpdb;
 		update_site_option( 'active_sitewide_plugins', $this->sitewide );
 

@@ -138,7 +138,7 @@ final class Admin_Store_Api {
 			}
 			$store_api->init();
 		};
-		$this->initialised = $initialised ?? self::store_api_initialised( ... );
+		$this->initialised = $initialised ?? \Closure::fromCallable( array( self::class, 'store_api_initialised' ) );
 		$this->required    = $required ?? self::REQUIRED;
 	}
 

@@ -300,7 +300,8 @@ class Test_Admin_Route_Retention extends Rfrac_Wc_Admin_Test_Case {
 	public function test_a_product_save_from_a_stale_snapshot_recompiles_it_with_every_catalog_route(): void {
 		$this->enable_the_catalog();
 		( new Config_Compiler() )->mark_stale();
-		$this->assertSame( '', Compiled_Config::load()?->fingerprint(), 'Precondition: the snapshot is stale.' );
+		$snapshot = Compiled_Config::load();
+		$this->assertSame( '', null !== $snapshot ? $snapshot->fingerprint() : null, 'Precondition: the snapshot is stale.' );
 
 		// The content save reads the invalidation rules, which builds the REST server through the discovery path.
 		$this->fresh_admin_request();

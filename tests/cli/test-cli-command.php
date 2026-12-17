@@ -135,7 +135,9 @@ class Test_Cli_Command extends Rfrac_Test_Case {
 	 * @param bool $value New value.
 	 */
 	private function set_capture_exit( bool $value ): void {
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, $value );
+		$property = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$property->setAccessible( true );
+		$property->setValue( null, $value );
 	}
 
 	// ---------- flush ----------
@@ -396,7 +398,7 @@ class Test_Cli_Command extends Rfrac_Test_Case {
 	private function command_with_status( array $override ): Command {
 		$plugin = Plugin::instance();
 		$real   = $plugin->status_service()->get( true );
-		$status = new Status( ...array_merge( get_object_vars( $real ), $override ) );
+		$status = $real->with( $override );
 		$stub   = new class( $status ) extends Status_Service {
 			/**
 			 * Snapshot.
@@ -604,6 +606,7 @@ class Test_Cli_Command extends Rfrac_Test_Case {
 		update_option( Names::OPTION_SETTINGS, array( 'global_ignore_params' => array( 'utm_source', 'fbclid' ) ) );
 		$command = new Config_Command( Plugin::instance()->settings_service() );
 		$method  = new ReflectionMethod( Config_Command::class, 'setting_rows' );
+		$method->setAccessible( true );
 
 		$rows = array_column( $method->invoke( $command, 'table' ), null, 'key' );
 		$this->assertSame( 'utm_source, fbclid', $rows['global_ignore_params']['value'] );
@@ -680,7 +683,9 @@ class Test_Cli_Command extends Rfrac_Test_Case {
 		$this->assertSame( $subcommand, $parser->get_tag( 'subcommand' ) );
 		$this->assertNotSame( '', $parser->get_shortdesc() );
 		// WP-CLI builds the synopsis from the OPTIONS section of the long description.
-		$synopsis = ( new ReflectionMethod( \WP_CLI\Dispatcher\Subcommand::class, 'extract_synopsis' ) )->invoke( null, $parser->get_longdesc() );
+		$extract = new ReflectionMethod( \WP_CLI\Dispatcher\Subcommand::class, 'extract_synopsis' );
+		$extract->setAccessible( true );
+		$synopsis = $extract->invoke( null, $parser->get_longdesc() );
 		$this->assertNotSame( '', $synopsis );
 		$params = \WP_CLI\SynopsisParser::parse( $synopsis );
 		$names  = array();

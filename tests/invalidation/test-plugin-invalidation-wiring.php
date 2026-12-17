@@ -47,7 +47,9 @@ class Test_Plugin_Invalidation_Wiring extends Rfrac_Test_Case {
 	 * @return mixed
 	 */
 	private function read( object $object, string $property ) {
-		return ( new ReflectionProperty( $object, $property ) )->getValue( $object );
+		$reflection = new ReflectionProperty( $object, $property );
+		$reflection->setAccessible( true );
+		return $reflection->getValue( $object );
 	}
 
 	/**
@@ -139,7 +141,9 @@ class Test_Plugin_Invalidation_Wiring extends Rfrac_Test_Case {
 
 		// A store change (rfrac/config/store_changed resets the container stores) is followed.
 		$this->set_compiled_config( array( 'store_mode' => 'object_cache' ) );
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( $this->plugin, array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( $this->plugin, array() );
 		$this->assertInstanceOf( Object_Cache_Store::class, $resolve() );
 		delete_option( Names::OPTION_CONFIG );
 	}

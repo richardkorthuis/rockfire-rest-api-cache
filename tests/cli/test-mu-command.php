@@ -109,7 +109,9 @@ class Test_Mu_Command extends Rfrac_Test_Case {
 	 * @param bool $value New value.
 	 */
 	private function set_capture_exit( bool $value ): void {
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, $value );
+		$property = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$property->setAccessible( true );
+		$property->setValue( null, $value );
 	}
 
 	// ---------- install ----------
@@ -121,7 +123,7 @@ class Test_Mu_Command extends Rfrac_Test_Case {
 
 		$this->assertNull( $out['error'] );
 		$this->assertStringContainsString( 'Success: Installed the must-use file: ' . $installer->target_path(), $out['stdout'] );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 	}
 
 	public function test_install_of_a_current_file_succeeds_without_writing(): void {
@@ -158,7 +160,7 @@ class Test_Mu_Command extends Rfrac_Test_Case {
 		$out = $this->run_cli( fn() => ( new Mu_Command( $installer ) )->install( array(), array() ) );
 
 		$this->assertNull( $out['error'] );
-		$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+		$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 	}
 
 	public function test_install_that_fails_is_an_error_with_the_reason(): void {
@@ -233,7 +235,9 @@ class Test_Mu_Command extends Rfrac_Test_Case {
 
 		$this->assertSame( $method, $parser->get_tag( 'subcommand' ) );
 		$this->assertNotSame( '', $parser->get_shortdesc() );
-		$synopsis = ( new ReflectionMethod( \WP_CLI\Dispatcher\Subcommand::class, 'extract_synopsis' ) )->invoke( null, $parser->get_longdesc() );
+		$extract = new ReflectionMethod( \WP_CLI\Dispatcher\Subcommand::class, 'extract_synopsis' );
+		$extract->setAccessible( true );
+		$synopsis = $extract->invoke( null, $parser->get_longdesc() );
 		$this->assertSame( '', $synopsis, 'The subcommand takes no arguments.' );
 	}
 

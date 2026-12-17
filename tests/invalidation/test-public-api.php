@@ -44,6 +44,13 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 	private array $stored = array();
 
 	/**
+	 * `_doing_it_wrong()` notices recorded by watch_notices() as `[ function, message ]`.
+	 *
+	 * @var list<array{0:string,1:string}>
+	 */
+	private array $notices = array();
+
+	/**
 	 * Query recorder.
 	 *
 	 * @var Rfrac_Query_Recorder
@@ -57,6 +64,7 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 		$this->booted  = $booted;
 		$this->flushed = array();
 		$this->stored  = array();
+		$this->notices = array();
 		$this->queries = new Rfrac_Query_Recorder();
 		add_action(
 			Hooks::FLUSHED,
@@ -92,6 +100,35 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 		$spy = new Rfrac_Spy_Store();
 		Api::register( new Api( new Invalidator( $spy, $this->url_hasher() ), $this->booted->collector() ) );
 		return $spy;
+	}
+
+	/**
+	 * Record every `_doing_it_wrong()` notice fired from now on into $this->notices.
+	 */
+	private function watch_notices(): void {
+		add_action(
+			'doing_it_wrong_run',
+			function ( $function_name, $message ): void {
+				$this->notices[] = array( $function_name, $message );
+			},
+			10,
+			2
+		);
+	}
+
+	/**
+	 * Arguments the public tag functions reject: neither a string nor an array.
+	 *
+	 * @return array<string,array{0:mixed}>
+	 */
+	public static function not_a_string_or_array_provider(): array {
+		return array(
+			'null'    => array( null ),
+			'integer' => array( 12 ),
+			'object'  => array( new stdClass() ),
+			'boolean' => array( true ),
+			'float'   => array( 1.5 ),
+		);
 	}
 
 	/**
@@ -135,7 +172,7 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 			$this->policy(),
 			new Repository(),
 			$this->booted->collector(),
-			Compiled_Config::load( ... ),
+			\Closure::fromCallable( array( Compiled_Config::class, 'load' ) ),
 			static fn( Compiled_Config $config ): Request_Context => Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() ),
 			null,
 			null,
@@ -236,6 +273,54 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 
 		$this->assertSame( array(), $this->queries->matching( '/./' ) );
 		$this->assertSame( array(), $this->flushed );
+	}
+
+	public function test_flush_tag_with_a_string_or_an_array_is_not_incorrect_usage(): void {
+		$spy = $this->use_spy();
+		$this->watch_notices();
+
+		$this->assertSame( 1, rfrac_flush_tag( 'post:12' ) );
+		$this->assertSame( 1, rfrac_flush_tag( array( 'post:12', 'list:product' ) ) );
+
+		$this->assertSame( array(), $this->notices );
+		$this->assertSame( array( array( 'post:12' ), array( 'list:product', 'post:12' ) ), $spy->calls_of( 'flush_by_tags' ) );
+	}
+
+	/**
+	 * @dataProvider not_a_string_or_array_provider
+	 *
+	 * @param mixed $tags An argument that is neither a string nor an array.
+	 */
+	public function test_flush_tag_rejects_an_argument_that_is_neither_a_string_nor_an_array( $tags ): void {
+		$spy = $this->use_spy();
+		$this->setExpectedIncorrectUsage( 'rfrac_flush_tag' );
+		$this->watch_notices();
+
+		$this->queries->start();
+		$result = rfrac_flush_tag( $tags );
+		$this->queries->stop();
+
+		$this->assertSame( 0, $result );
+		$this->assertSame(
+			array( array( 'rfrac_flush_tag', esc_html( 'The tags must be a string or an array of strings.' ) ) ),
+			$this->notices
+		);
+		$this->assertSame( array(), $spy->calls );
+		$this->assertSame( array(), $this->flushed );
+		$this->assertSame( array(), $this->queries->matching( '/./' ) );
+	}
+
+	public function test_flush_tag_with_an_invalid_tag_string_still_reports_the_tag_format_once(): void {
+		$this->use_spy();
+		$this->setExpectedIncorrectUsage( 'rfrac_flush_tag' );
+		$this->watch_notices();
+
+		$this->assertSame( 0, rfrac_flush_tag( 'bad tag' ) );
+
+		$this->assertSame(
+			array( array( 'rfrac_flush_tag', esc_html( Api::TAG_FORMAT_MESSAGE . ' Invalid tags were ignored.' ) ) ),
+			$this->notices
+		);
 	}
 
 	public function test_flush_tag_of_fifty_valid_tags_is_one_update(): void {
@@ -510,6 +595,70 @@ class Test_Public_Api extends Rfrac_Serving_Test_Case {
 
 		$this->assertFalse( rfrac_tag_response( array() ) );
 		$this->booted->collector()->reset();
+	}
+
+	/**
+	 * @dataProvider not_a_string_or_array_provider
+	 *
+	 * @param mixed $tags An argument that is neither a string nor an array.
+	 */
+	public function test_tag_response_rejects_an_argument_that_is_neither_a_string_nor_an_array( $tags ): void {
+		$this->booted->collector()->on_main_dispatch();
+		$before = $this->booted->collector()->item_tag_count();
+		$this->setExpectedIncorrectUsage( 'rfrac_tag_response' );
+		$this->watch_notices();
+
+		$this->assertFalse( rfrac_tag_response( $tags ) );
+
+		$this->assertSame(
+			array( array( 'rfrac_tag_response', esc_html( 'The tags must be a string or an array of strings.' ) ) ),
+			$this->notices
+		);
+		$this->assertSame( $before, $this->booted->collector()->item_tag_count() );
+		$this->booted->collector()->reset();
+	}
+
+	public function test_tag_response_with_a_string_is_not_incorrect_usage(): void {
+		$this->booted->collector()->on_main_dispatch();
+		$before = $this->booted->collector()->item_tag_count();
+		$this->watch_notices();
+
+		$this->assertTrue( rfrac_tag_response( 'acf-options:header' ) );
+
+		$this->assertSame( array(), $this->notices );
+		$this->assertSame( $before + 1, $this->booted->collector()->item_tag_count() );
+		$this->booted->collector()->reset();
+	}
+
+	public function test_tag_response_with_an_invalid_tag_string_still_reports_the_tag_format_once(): void {
+		$this->booted->collector()->on_main_dispatch();
+		$this->setExpectedIncorrectUsage( 'rfrac_tag_response' );
+		$this->watch_notices();
+
+		$this->assertFalse( rfrac_tag_response( 'bad tag' ) );
+
+		$this->assertSame( array( array( 'rfrac_tag_response', esc_html( Api::TAG_FORMAT_MESSAGE ) ) ), $this->notices );
+		$this->booted->collector()->reset();
+	}
+
+	public function test_a_wrong_argument_type_is_reported_before_anything_else_is_checked(): void {
+		Api::reset();
+		$this->setExpectedIncorrectUsage( 'rfrac_flush_tag' );
+		$this->setExpectedIncorrectUsage( 'rfrac_tag_response' );
+		$this->watch_notices();
+		$message = esc_html( 'The tags must be a string or an array of strings.' );
+
+		$this->assertSame( 0, rfrac_flush_tag( null ) );
+		$this->assertFalse( rfrac_tag_response( 12 ) );
+
+		$this->assertSame(
+			array(
+				array( 'rfrac_flush_tag', $message ),
+				array( 'rfrac_tag_response', $message ),
+			),
+			$this->notices,
+			'One notice each: neither the plugin-not-loaded nor the not-dispatching notice is added.'
+		);
 	}
 
 	public function test_tag_response_adds_the_tags_to_the_collector(): void {

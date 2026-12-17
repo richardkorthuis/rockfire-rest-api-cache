@@ -69,7 +69,7 @@ final class Early_Server {
 			}
 			$context = Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() );
 			$lookup  = new Lookup(
-				new Cache_Policy( Coexistence_Guard::is_blocked( ... ) ),
+				new Cache_Policy( \Closure::fromCallable( array( Coexistence_Guard::class, 'is_blocked' ) ) ),
 				new Repository(),
 				self::$writer_override ?? new Response_Writer(),
 				null,

@@ -206,7 +206,8 @@ class Test_Catalog_Preset extends Rfrac_Test_Case {
 		$this->assertSame( array(), $this->enabled_wc_routes() );
 		$this->assertSame( array(), $this->stored_rules() );
 
-		$compiled = array_map( static fn( $route ) => $route->key, Compiled_Config::load()?->routes() ?? array() );
+		$snapshot = Compiled_Config::load();
+		$compiled = array_map( static fn( $route ) => $route->key, null !== $snapshot ? $snapshot->routes() : array() );
 		foreach ( $compiled as $key ) {
 			$this->assertStringStartsNotWith( '/wc/', $key, 'The compiled config holds no WooCommerce route.' );
 		}

@@ -89,11 +89,15 @@ class Test_Cli_Network extends Rfrac_Test_Case {
 		);
 		$this->logger = new \WP_CLI\Loggers\Execution();
 		\WP_CLI::set_logger( $this->logger );
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, true );
+		$capture_exit = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$capture_exit->setAccessible( true );
+		$capture_exit->setValue( null, true );
 	}
 
 	public function tear_down() {
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, false );
+		$capture_exit = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$capture_exit->setAccessible( true );
+		$capture_exit->setValue( null, false );
 		global $wpdb;
 		update_site_option( 'active_sitewide_plugins', $this->sitewide );
 		remove_all_filters( Hooks::MAINTENANCE_ARGS );
@@ -300,7 +304,7 @@ class Test_Cli_Network extends Rfrac_Test_Case {
 	 *
 	 * @return mixed
 	 */
-	private function on_site( int $blog_id, callable $callback ): mixed {
+	private function on_site( int $blog_id, callable $callback ) {
 		switch_to_blog( $blog_id );
 		try {
 			return $callback();

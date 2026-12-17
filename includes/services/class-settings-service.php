@@ -211,7 +211,7 @@ class Settings_Service {
 	 *
 	 * @return array<string,mixed> The settings to store.
 	 */
-	public function sanitize( mixed $input ): array {
+	public function sanitize( $input ): array {
 		$clean = $this->config->sanitize_settings( $input );
 		if ( ! is_array( $input ) ) {
 			return $clean;
@@ -305,7 +305,7 @@ class Settings_Service {
 	 *
 	 * @return string
 	 */
-	private function echo_value( mixed $value ): string {
+	private function echo_value( $value ): string {
 		$text = is_scalar( $value ) ? (string) $value : gettype( $value );
 		return mb_strlen( $text ) > 64 ? mb_substr( $text, 0, 64 ) . '...' : $text;
 	}
@@ -317,7 +317,7 @@ class Settings_Service {
 	 *
 	 * @return mixed The value; null for an unknown key.
 	 */
-	public function get( string $key ): mixed {
+	public function get( string $key ) {
 		return $this->config->settings()[ $key ] ?? null;
 	}
 

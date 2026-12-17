@@ -109,12 +109,13 @@ final class Meta_Events {
 	 *
 	 * @return void
 	 */
-	private function handle( string $meta_type, string $action, int $object_id, string $meta_key, mixed $meta_value ): void {
-		$event = match ( $action ) {
-			'added'   => Invalidator::EVENT_META_ADDED,
-			'deleted' => Invalidator::EVENT_META_DELETED,
-			default   => Invalidator::EVENT_META_UPDATED,
-		};
+	private function handle( string $meta_type, string $action, int $object_id, string $meta_key, $meta_value ): void {
+		$event = Invalidator::EVENT_META_UPDATED;
+		if ( 'added' === $action ) {
+			$event = Invalidator::EVENT_META_ADDED;
+		} elseif ( 'deleted' === $action ) {
+			$event = Invalidator::EVENT_META_DELETED;
+		}
 		try {
 			if ( $object_id < 1 || '' === $meta_key ) {
 				return;

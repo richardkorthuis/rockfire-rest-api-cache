@@ -274,7 +274,7 @@ class Test_Import_Metric extends Rfrac_E2e_Test_Case {
 				$this->assertNotNull( $this->fetch( $h, $url ), "$url is stored for an anonymous visitor." );
 				$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), "Precondition: $url has an entry." );
 				$this->assertFalse( $this->is_hit( $h, $url, $server, $cookie ), "$url with the $label is not served from the cache." );
-				$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason, "$url with the $label is bypassed for its credential." );
+				$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason, "$url with the $label is bypassed for its credential." );
 				$this->assertNotNull( $this->fetch( $h, $url, $server, $cookie ), "$url with the $label is answered live again." );
 				$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), "$url with the $label stores nothing next to the entry." );
 			}

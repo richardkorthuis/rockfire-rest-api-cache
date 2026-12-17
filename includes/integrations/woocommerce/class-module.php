@@ -172,7 +172,7 @@ final class Module {
 	private function register_partial_server(): void {
 		( $this->on )(
 			Hooks::PARTIAL_SERVER,
-			static fn( mixed $partial = false, mixed $server = null, mixed $route = '' ): bool => Partial_Server::filter( $partial, $server, $route ),
+			static fn( $partial = false, $server = null, $route = '' ): bool => Partial_Server::filter( $partial, $server, $route ),
 			10,
 			3
 		);
@@ -189,7 +189,7 @@ final class Module {
 	private function register_route_presets(): void {
 		( $this->on )(
 			Hooks::ROUTE_PRESETS,
-			static function ( mixed $presets ): array {
+			static function ( $presets ): array {
 				$presets                        = is_array( $presets ) ? $presets : [];
 				$presets['woocommerce-catalog'] = [
 					'label'  => __( 'WooCommerce catalog', 'rockfire-rest-api-cache' ),
@@ -210,7 +210,7 @@ final class Module {
 			return;
 		}
 
-		( $this->on )( 'debug_information', fn( mixed $info ): array => ( new Health( $this->plugin ) )->debug_information( $info ) );
+		( $this->on )( 'debug_information', fn( $info ): array => ( new Health( $this->plugin ) )->debug_information( $info ) );
 	}
 
 	/**
@@ -330,7 +330,7 @@ final class Module {
 			$args     = $entry[3] ?? null;
 			$bound    = $entry[4] ?? [];
 			if ( ! is_string( $hook ) || ! is_string( $method ) || ! is_int( $priority ) || ! is_int( $args ) || ! is_array( $bound ) || ! array_is_list( $bound ) ) {
-				throw new \InvalidArgumentException( sprintf( '%s::%s() must return a list of [ hook, method, priority, accepted args, bound args? ] entries.', $listener::class, esc_html( $source ) ) );
+				throw new \InvalidArgumentException( sprintf( '%s::%s() must return a list of [ hook, method, priority, accepted args, bound args? ] entries.', esc_html( get_class( $listener ) ), esc_html( $source ) ) );
 			}
 			$entries[] = [ $hook, $method, $priority, $args, $bound ];
 		}

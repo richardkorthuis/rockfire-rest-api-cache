@@ -740,7 +740,7 @@ final class Term_Events {
 	 *
 	 * @phpstan-return list<int>
 	 */
-	private static function id_set( mixed $ids ): array {
+	private static function id_set( $ids ): array {
 		$ids = array_values( array_unique( array_filter( array_map( 'intval', (array) $ids ), static fn( int $id ): bool => $id > 0 ) ) );
 		sort( $ids );
 		return $ids;

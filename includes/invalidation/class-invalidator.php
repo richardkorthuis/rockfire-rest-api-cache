@@ -273,7 +273,7 @@ final class Invalidator {
 	 *                                            current site (the plugin passes its per-site container store).
 	 * @param \Closure                 $url_hasher `fn( string $url ): string|string[]|null`: the URL hash(es) of a URL (Request_Context::url_variants + Cache_Key::url_hash).
 	 */
-	public function __construct( Store_Interface|\Closure $store, \Closure $url_hasher ) {
+	public function __construct( $store, \Closure $url_hasher ) {
 		$this->store      = $store instanceof Store_Interface ? static fn(): Store_Interface => $store : $store;
 		$this->url_hasher = $url_hasher;
 	}

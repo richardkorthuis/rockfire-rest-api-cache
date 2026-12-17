@@ -235,7 +235,7 @@ class Test_Legacy_Importer extends Rfrac_Test_Case {
 	 * @param string $suffix Option of the original, without the `wp_rest_cache_` prefix.
 	 * @param mixed  $value  Its value.
 	 */
-	private function install_only( string $suffix, mixed $value ): void {
+	private function install_only( string $suffix, $value ): void {
 		Rfrac_Legacy_Fixture::clear();
 		add_option( 'wp_rest_cache_' . $suffix, $value, '', false );
 	}
@@ -1183,6 +1183,7 @@ class Test_Legacy_Importer extends Rfrac_Test_Case {
 	public function test_the_container_builds_one_importer_on_first_use(): void {
 		$plugin   = new Plugin();
 		$property = new ReflectionProperty( Plugin::class, 'legacy_importer' );
+		$property->setAccessible( true );
 		$this->assertNull( $property->getValue( $plugin ), 'Nothing is built before the first use.' );
 
 		$importer = $plugin->legacy_importer();

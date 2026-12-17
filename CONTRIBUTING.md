@@ -30,8 +30,9 @@ CI runs the linters and the PHPUnit suites (single site, multisite and WooCommer
 
 ## Development setup
 
-You need PHP 8.1 or later with the `mysqli` and `zip` extensions, Composer, Git, `svn` (used by the test installer)
-and a MySQL or MariaDB server.
+The plugin and its PHPUnit suites need PHP 7.4 or later; `composer lint`, `composer build` and the other scripts in
+`bin/` need PHP 8.1 or later. You need the `mysqli` and `zip` extensions, Composer, Git, `svn` (used by the test
+installer) and a MySQL or MariaDB server.
 
 ```sh
 composer install

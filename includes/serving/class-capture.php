@@ -98,6 +98,50 @@ final class Capture {
 	private const MIN_TTL = 60;
 
 	/**
+	 * Policy.
+	 *
+	 * @var Cache_Policy
+	 */
+	private Cache_Policy $policy;
+
+	/**
+	 * Repository (entry count, default store).
+	 *
+	 * @var Repository
+	 */
+	private Repository $repository;
+
+	/**
+	 * Tag collector.
+	 *
+	 * @var Tag_Provider_Interface
+	 */
+	private Tag_Provider_Interface $tag_provider;
+
+	/**
+	 * Returns the compiled config or null.
+	 *
+	 * @var \Closure
+	 * @phpstan-var \Closure(): ?Compiled_Config
+	 */
+	private \Closure $config_loader;
+
+	/**
+	 * Builds the request context when {@see Request_State} has none, `( Compiled_Config ): Request_Context`.
+	 *
+	 * @var \Closure
+	 * @phpstan-var \Closure(Compiled_Config): Request_Context
+	 */
+	private \Closure $context_factory;
+
+	/**
+	 * Optional opt-in pass that decides and keys; the set the lookup runs, default none.
+	 *
+	 * @var Hit_Filters_Interface|null
+	 */
+	private ?Hit_Filters_Interface $filters;
+
+	/**
 	 * Builds the cache key, `( Request_Context, Policy_Decision ): string`.
 	 *
 	 * @var \Closure
@@ -159,7 +203,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function record_allow_methods_input( mixed $methods, mixed $request = null ): mixed {
+	public function record_allow_methods_input( $methods, $request = null ) {
 		unset( $request );
 		$this->allow_methods_input = self::cors_methods( $methods );
 		$this->allow_methods       = $this->allow_methods_input;
@@ -179,7 +223,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function record_allow_methods( mixed $methods, mixed $request = null ): mixed {
+	public function record_allow_methods( $methods, $request = null ) {
 		unset( $request );
 		$this->allow_methods = self::cors_methods( $methods ) ?? $this->allow_methods_input;
 		return $methods;
@@ -218,7 +262,7 @@ final class Capture {
 	 *
 	 * @return string|null The joined methods (`''` for none), or null for a value that is neither an array nor a string.
 	 */
-	private static function cors_methods( mixed $methods ): ?string {
+	private static function cors_methods( $methods ): ?string {
 		if ( is_array( $methods ) ) {
 			$methods = implode( ',', array_filter( $methods, 'is_string' ) );
 		} elseif ( ! is_string( $methods ) ) {
@@ -262,7 +306,7 @@ final class Capture {
 	 * @param Cache_Policy               $policy          Policy.
 	 * @param Repository                 $repository      Repository (entry count, default store).
 	 * @param Tag_Provider_Interface     $tag_provider    Tag collector.
-	 * @param \Closure                   $config_loader   Returns the compiled config or null, e.g. `Compiled_Config::load(...)`.
+	 * @param \Closure                   $config_loader   Returns the compiled config or null, e.g. `\Closure::fromCallable( array( Compiled_Config::class, 'load' ) )`.
 	 * @param \Closure                   $context_factory Builds the request context when {@see Request_State} has none, `( Compiled_Config ): Request_Context`, e.g. `fn( $config ) => Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() )`.
 	 * @param \Closure|null              $key_function    Optional key builder; default `Cache_Key::key()`.
 	 * @param \Closure|null              $store_factory   Optional `( Compiled_Config ): Store_Interface`; default builds the store from the config's mode and hit sampling.
@@ -274,19 +318,26 @@ final class Capture {
 	 * @phpstan-param (\Closure(Request_Context, Policy_Decision): string)|null $key_function
 	 */
 	public function __construct(
-		private readonly Cache_Policy $policy,
-		private readonly Repository $repository,
-		private readonly Tag_Provider_Interface $tag_provider,
-		private readonly \Closure $config_loader,
-		private readonly \Closure $context_factory,
+		Cache_Policy $policy,
+		Repository $repository,
+		Tag_Provider_Interface $tag_provider,
+		\Closure $config_loader,
+		\Closure $context_factory,
 		?\Closure $key_function = null,
 		?\Closure $store_factory = null,
 		?\Closure $sent_headers = null,
-		private readonly ?Hit_Filters_Interface $filters = null
+		?Hit_Filters_Interface $filters = null
 	) {
-		$this->key_function  = $key_function ?? Cache_Key::key( ... );
+		$this->policy          = $policy;
+		$this->repository      = $repository;
+		$this->tag_provider    = $tag_provider;
+		$this->config_loader   = $config_loader;
+		$this->context_factory = $context_factory;
+		$this->filters         = $filters;
+
+		$this->key_function  = $key_function ?? \Closure::fromCallable( array( Cache_Key::class, 'key' ) );
 		$this->store_factory = $store_factory ?? fn( Compiled_Config $config ): Store_Interface => Store_Factory::for_mode( $config->store_mode(), $this->repository, $config->hit_sampling() );
-		$this->sent_headers  = $sent_headers ?? headers_list( ... );
+		$this->sent_headers  = $sent_headers ?? \Closure::fromCallable( 'headers_list' );
 	}
 
 	/**
@@ -297,7 +348,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function record_expose_headers( mixed $headers, mixed $request = null ): mixed {
+	public function record_expose_headers( $headers, $request = null ) {
 		unset( $request );
 		$this->expose_headers = self::join( $headers );
 		return $headers;
@@ -311,7 +362,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function record_allow_headers( mixed $headers, mixed $request = null ): mixed {
+	public function record_allow_headers( $headers, $request = null ) {
 		unset( $request );
 		$this->allow_headers = self::join( $headers );
 		return $headers;
@@ -330,7 +381,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function on_post_dispatch( mixed $result, mixed $server = null, mixed $request = null ): mixed {
+	public function on_post_dispatch( $result, $server = null, $request = null ) {
 		if ( $this->handled || ! $result instanceof \WP_HTTP_Response || ! $request instanceof \WP_REST_Request ) {
 			return $result;
 		}
@@ -355,7 +406,7 @@ final class Capture {
 				$decision = $this->filters->decide( $decision, $context, $config );
 				if ( $decision->cacheable && self::lookup_refused() ) {
 					// The hit pass refused the stored hit (`response()`), which only the lookup ran: neither served nor stored.
-					$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+					$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 				}
 			}
 			if ( $decision->cacheable ) {
@@ -366,7 +417,7 @@ final class Capture {
 				}
 			}
 			if ( ! $decision->cacheable ) {
-				self::mark_bypass( $result, $decision->reason ?? Bypass_Reason::ERROR, $context->is_rest );
+				self::mark_bypass( $result, $decision->reason ?? Bypass_Reason::ERROR(), $context->is_rest );
 				return $result;
 			}
 
@@ -383,7 +434,7 @@ final class Capture {
 			Failure_Recorder::record( 'capture', $e, $request->get_route() );
 			$this->discard();
 			try {
-				self::mark_bypass( $result, Bypass_Reason::ERROR, true );
+				self::mark_bypass( $result, Bypass_Reason::ERROR(), true );
 			} catch ( \Throwable $inner ) {
 				unset( $inner ); // The response stays untouched.
 			}
@@ -404,7 +455,7 @@ final class Capture {
 	 *
 	 * @return mixed The input.
 	 */
-	public function on_pre_echo( mixed $data, mixed $server = null, mixed $request = null ): mixed {
+	public function on_pre_echo( $data, $server = null, $request = null ) {
 		try {
 			if ( null === $this->stash || ! $request instanceof \WP_REST_Request || $request !== $this->request ) {
 				return $data;
@@ -416,7 +467,7 @@ final class Capture {
 			} catch ( \Throwable $e ) {
 				// Storing is best-effort: the response is served as it is, but not as a MISS.
 				Failure_Recorder::record( 'capture', $e, $request->get_route() );
-				$reason = Bypass_Reason::ERROR;
+				$reason = Bypass_Reason::ERROR();
 			}
 			if ( null === $reason ) {
 				$this->count_stored();
@@ -446,7 +497,7 @@ final class Capture {
 	 *
 	 * @return void
 	 */
-	private function mark_outcome( mixed $server, ?Bypass_Reason $reason, bool $is_rest ): void {
+	private function mark_outcome( $server, ?Bypass_Reason $reason, bool $is_rest ): void {
 		if ( ! $server instanceof \WP_REST_Server ) {
 			return;
 		}
@@ -483,23 +534,23 @@ final class Capture {
 	 *
 	 * @throws \RuntimeException When the store did not store the entry, the flush epoch could not be read, or an entry stored during a flush could not be retracted.
 	 */
-	private function store( mixed $data, \WP_REST_Request $request ): ?Bypass_Reason {
+	private function store( $data, \WP_REST_Request $request ): ?Bypass_Reason {
 		if ( Settings_Schema::kill_switch() ) {
-			return Bypass_Reason::DISABLED;
+			return Bypass_Reason::DISABLED();
 		}
 		if ( null === $this->stash || null === $this->response || null === $data ) {
-			return Bypass_Reason::EMPTY;
+			return Bypass_Reason::EMPTY();
 		}
 		[ $context, $decision, $config ] = $this->stash;
 		$rule                            = $decision->rule;
 		if ( null === $rule ) {
-			return Bypass_Reason::ROUTE_NOT_ENABLED;
+			return Bypass_Reason::ROUTE_NOT_ENABLED();
 		}
 
 		// This filter is documented in wp-includes/rest-api/class-wp-rest-server.php.
 		$json = wp_json_encode( $data, apply_filters( 'rest_json_encode_options', 0, $request ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 		if ( ! is_string( $json ) ) {
-			return Bypass_Reason::ERROR;
+			return Bypass_Reason::ERROR();
 		}
 
 		if ( $this->tag_provider instanceof Rule_Aware_Tag_Provider_Interface ) {
@@ -509,7 +560,7 @@ final class Capture {
 		if ( null === $tags ) {
 			// A provider that cannot say why it refused counts as a veto.
 			$refusal = $this->tag_provider instanceof Refusal_Aware_Tag_Provider_Interface ? $this->tag_provider->refusal() : null;
-			return $refusal ?? Bypass_Reason::FILTERED;
+			return $refusal ?? Bypass_Reason::FILTERED();
 		}
 		$tags = Tags::normalize_many( $tags );
 
@@ -551,7 +602,7 @@ final class Capture {
 		 * @see Hooks::ROUTE_VARY_COOKIES
 		 */
 		if ( Vary_Cookies::normalize( apply_filters( Hooks::ROUTE_VARY_COOKIES, [], $rule->key ) ) !== $rule->vary_cookies ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hooks constant, prefixed rfrac/.
-			return Bypass_Reason::VARY_COOKIE;
+			return Bypass_Reason::VARY_COOKIE();
 		}
 
 		$route = (string) $context->route;
@@ -562,12 +613,12 @@ final class Capture {
 		 * @see Hooks::STORE_ALLOWED
 		 */
 		if ( true !== apply_filters( Hooks::STORE_ALLOWED, true, $route, $rule->key, $size ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hooks constant, prefixed rfrac/.
-			return Bypass_Reason::FILTERED;
+			return Bypass_Reason::FILTERED();
 		}
 
 		// Not a filter, so no callback of a site can lift it: a hooked legacy hit filter that a hit cannot apply.
 		if ( Store_Bridge::refuses_store() ) {
-			return Bypass_Reason::FILTERED;
+			return Bypass_Reason::FILTERED();
 		}
 
 		/**
@@ -584,7 +635,7 @@ final class Capture {
 			// The entry is stored under the key the lookup looks it up with.
 			$cache_key = $this->filters->key( $cache_key, $context, $decision, $config );
 			if ( null === $cache_key ) {
-				return Bypass_Reason::FILTERED;
+				return Bypass_Reason::FILTERED();
 			}
 		}
 		$entry = new Entry_Data(
@@ -606,7 +657,7 @@ final class Capture {
 		// A request whose lookup recorded none (a lookup that failed, no lookup at all, or one that ended as a bypass) has no baseline:
 		// an epoch read now would already include a flush that committed while the response was generated, so nothing is stored.
 		if ( self::lookup_failed() ) {
-			return Bypass_Reason::ERROR;
+			return Bypass_Reason::ERROR();
 		}
 		$baseline = Request_State::flush_epoch();
 		if ( null === $baseline ) {
@@ -615,10 +666,10 @@ final class Capture {
 			if ( ! Request_State::outdated_snapshot_rebuilt() ) {
 				Failure_Recorder::record( 'capture', 'No lookup recorded a flush epoch for this request; the response was not stored.', $request->get_route() );
 			}
-			return Bypass_Reason::NO_LOOKUP;
+			return Bypass_Reason::NO_LOOKUP();
 		}
 		if ( $this->current_epoch() !== $baseline ) {
-			return Bypass_Reason::FLUSHED;
+			return Bypass_Reason::FLUSHED();
 		}
 
 		$id = $store instanceof Store_Interface ? $store->set( $entry ) : null;
@@ -627,7 +678,7 @@ final class Capture {
 		}
 		if ( $id < 1 ) {
 			// A concurrent flush or delete hit the entry while it was stored: it is not served, but nothing failed.
-			return Bypass_Reason::FLUSHED;
+			return Bypass_Reason::FLUSHED();
 		}
 
 		// A flush that committed while the entry was written may have missed it: retract it (a flush would advance the epoch again).
@@ -641,7 +692,7 @@ final class Capture {
 			}
 		}
 		if ( $moved ) {
-			return Bypass_Reason::FLUSHED;
+			return Bypass_Reason::FLUSHED();
 		}
 
 		/**
@@ -711,7 +762,7 @@ final class Capture {
 	private function clear_recorded_failure( string $route ): void {
 		$contexts = array( 'capture', 'tags' );
 		$decision = Request_State::decision();
-		if ( Request_State::lookup_done() && null !== $decision && Bypass_Reason::ERROR !== $decision->reason ) {
+		if ( Request_State::lookup_done() && null !== $decision && Bypass_Reason::ERROR() !== $decision->reason ) {
 			array_push( $contexts, 'lookup', Request_State::early_booted() ? 'early_server' : 'fallback_server' );
 		}
 		Failure_Recorder::clear( $contexts, $route );
@@ -842,17 +893,17 @@ final class Capture {
 		);
 		foreach ( $sources as $params ) {
 			if ( array_key_exists( 'password', $params ) ) {
-				return Bypass_Reason::CREDENTIALS;
+				return Bypass_Reason::CREDENTIALS();
 			}
 		}
 		// A request core built itself has no body set at all (null), which is no body.
 		if ( 'GET' === $context->method && '' !== (string) $request->get_body() ) {
-			return Bypass_Reason::BODY;
+			return Bypass_Reason::BODY();
 		}
 		$dispatched = $request->get_query_params();
 		unset( $dispatched['rest_route'] );
 		if ( self::param_names( $dispatched ) !== self::param_names( $context->params ) ) {
-			return Bypass_Reason::PARAMS_CHANGED;
+			return Bypass_Reason::PARAMS_CHANGED();
 		}
 		return null;
 	}
@@ -880,7 +931,11 @@ final class Capture {
 	 * @return bool
 	 */
 	private static function lookup_refused(): bool {
-		return Request_State::lookup_done() && Bypass_Reason::FILTERED === Request_State::decision()?->reason;
+		if ( ! Request_State::lookup_done() ) {
+			return false;
+		}
+		$decision = Request_State::decision();
+		return null !== $decision && Bypass_Reason::FILTERED() === $decision->reason;
 	}
 
 	/**
@@ -893,7 +948,11 @@ final class Capture {
 	 * @return bool
 	 */
 	private static function lookup_failed(): bool {
-		return Request_State::lookup_done() && Bypass_Reason::ERROR === Request_State::decision()?->reason;
+		if ( ! Request_State::lookup_done() ) {
+			return false;
+		}
+		$decision = Request_State::decision();
+		return null !== $decision && Bypass_Reason::ERROR() === $decision->reason;
 	}
 
 	/**
@@ -914,7 +973,7 @@ final class Capture {
 	 *
 	 * @return string|null Null when the input is not an array.
 	 */
-	private static function join( mixed $headers ): ?string {
+	private static function join( $headers ): ?string {
 		if ( ! is_array( $headers ) ) {
 			return null;
 		}

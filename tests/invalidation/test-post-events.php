@@ -322,7 +322,7 @@ class Test_Post_Events extends Rfrac_Test_Case {
 	 *
 	 * @param mixed $attachment_id Attachment ID.
 	 */
-	public function test_attaching_media_with_an_invalid_id_queues_nothing_and_throws_nothing( mixed $attachment_id ): void {
+	public function test_attaching_media_with_an_invalid_id_queues_nothing_and_throws_nothing( $attachment_id ): void {
 		do_action( 'wp_media_attach_action', 'attach', $attachment_id, 34 );
 
 		$this->assertSame( array(), $this->pending() );
@@ -340,7 +340,7 @@ class Test_Post_Events extends Rfrac_Test_Case {
 		);
 		add_filter(
 			Hooks::INVALIDATION_TAGS,
-			static function (): never {
+			static function (): void {
 				throw new RuntimeException( 'listener failure' );
 			}
 		);

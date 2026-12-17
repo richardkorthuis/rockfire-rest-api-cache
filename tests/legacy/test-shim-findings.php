@@ -45,7 +45,9 @@ class Test_Shim_Findings extends Rfrac_E2e_Test_Case {
 		$this->option_writes = array();
 		delete_option( Names::OPTION_LEGACY_FINDINGS );
 		Shim_Notice::reset();
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		$this->configure( array( 'store_mode' => 'database' ) );
 
 		$record = function ( $option ): void {
@@ -60,7 +62,9 @@ class Test_Shim_Findings extends Rfrac_E2e_Test_Case {
 		Api::register( $this->booted );
 		Shim_Notice::reset();
 		delete_option( Names::OPTION_LEGACY_FINDINGS );
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		parent::tear_down();
 	}
 

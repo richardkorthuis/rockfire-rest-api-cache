@@ -78,7 +78,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_after_callbacks( mixed $response, mixed $handler = null, mixed $request = null ): mixed {
+	public function on_after_callbacks( $response, $handler = null, $request = null ) {
 		if ( ! $this->collector->is_dispatching() ) {
 			return $response;
 		}
@@ -113,7 +113,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @return object|null Null when the handler's callback is not a method of an object.
 	 */
-	private static function route_of( mixed $handler ): ?object {
+	private static function route_of( $handler ): ?object {
 		if ( ! is_array( $handler ) ) {
 			return null;
 		}
@@ -135,7 +135,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @phpstan-return list<string>
 	 */
-	private static function tags( string $kind, mixed $data, \WP_REST_Request $request ): array {
+	private static function tags( string $kind, $data, \WP_REST_Request $request ): array {
 		$set = array();
 
 		switch ( $kind ) {
@@ -190,7 +190,7 @@ final class Store_Api_Tagger {
 
 			case Store_Routes::KIND_ATTRIBUTES:
 				self::add( $set, Woo_Tags::LIST_ATTRIBUTES );
-				self::add_each( $set, self::ids( $data ), Woo_Tags::attribute( ... ) );
+				self::add_each( $set, self::ids( $data ), \Closure::fromCallable( array( Woo_Tags::class, 'attribute' ) ) );
 				break;
 
 			case Store_Routes::KIND_ATTRIBUTE:
@@ -201,7 +201,7 @@ final class Store_Api_Tagger {
 				$attribute_id = self::int_of( $request->get_param( 'attribute_id' ) );
 				self::add( $set, Woo_Tags::attribute( $attribute_id ) );
 				self::add( $set, Tags::list_for( wc_attribute_taxonomy_name_by_id( $attribute_id ) ) );
-				self::add_each( $set, self::ids( $data ), Tags::term( ... ) );
+				self::add_each( $set, self::ids( $data ), \Closure::fromCallable( array( Tags::class, 'term' ) ) );
 				break;
 
 			case Store_Routes::KIND_REVIEWS:
@@ -231,20 +231,20 @@ final class Store_Api_Tagger {
 	 *
 	 * @return void
 	 */
-	private static function add_product( array &$set, mixed $item ): void {
+	private static function add_product( array &$set, $item ): void {
 		self::add( $set, Tags::post( self::int_of( self::field( $item, 'id' ) ) ) );
 		self::add( $set, Tags::post( self::int_of( self::field( $item, 'parent' ) ) ) );
-		self::add_each( $set, self::ids( self::field( $item, 'variations' ) ), Tags::post( ... ) );
-		self::add_each( $set, self::ids( self::field( $item, 'grouped_products' ), null ), Tags::post( ... ) );
-		self::add_each( $set, self::ids( self::field( $item, 'categories' ) ), Tags::term( ... ) );
-		self::add_each( $set, self::ids( self::field( $item, 'tags' ) ), Tags::term( ... ) );
-		self::add_each( $set, self::ids( self::field( $item, 'brands' ) ), Tags::term( ... ) );
-		self::add_each( $set, self::ids( self::field( $item, 'images' ) ), Tags::post( ... ) );
+		self::add_each( $set, self::ids( self::field( $item, 'variations' ) ), \Closure::fromCallable( array( Tags::class, 'post' ) ) );
+		self::add_each( $set, self::ids( self::field( $item, 'grouped_products' ), null ), \Closure::fromCallable( array( Tags::class, 'post' ) ) );
+		self::add_each( $set, self::ids( self::field( $item, 'categories' ) ), \Closure::fromCallable( array( Tags::class, 'term' ) ) );
+		self::add_each( $set, self::ids( self::field( $item, 'tags' ) ), \Closure::fromCallable( array( Tags::class, 'term' ) ) );
+		self::add_each( $set, self::ids( self::field( $item, 'brands' ) ), \Closure::fromCallable( array( Tags::class, 'term' ) ) );
+		self::add_each( $set, self::ids( self::field( $item, 'images' ) ), \Closure::fromCallable( array( Tags::class, 'post' ) ) );
 
 		$attributes = self::field( $item, 'attributes' );
-		self::add_each( $set, self::ids( $attributes ), Woo_Tags::attribute( ... ) );
+		self::add_each( $set, self::ids( $attributes ), \Closure::fromCallable( array( Woo_Tags::class, 'attribute' ) ) );
 		foreach ( self::items( $attributes ) as $attribute ) {
-			self::add_each( $set, self::ids( self::field( $attribute, 'terms' ) ), Tags::term( ... ) );
+			self::add_each( $set, self::ids( self::field( $attribute, 'terms' ) ), \Closure::fromCallable( array( Tags::class, 'term' ) ) );
 		}
 	}
 
@@ -257,7 +257,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @return void
 	 */
-	private static function add_term( array &$set, mixed $item, bool $image ): void {
+	private static function add_term( array &$set, $item, bool $image ): void {
 		self::add( $set, Tags::term( self::int_of( self::field( $item, 'id' ) ) ) );
 		if ( $image ) {
 			self::add( $set, Tags::post( self::int_of( self::field( self::field( $item, 'image' ), 'id' ) ) ) );
@@ -306,7 +306,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @phpstan-return list<int>
 	 */
-	private static function ids( mixed $values, ?string $key = 'id' ): array {
+	private static function ids( $values, ?string $key = 'id' ): array {
 		$ids = array();
 		foreach ( self::items( $values ) as $entry ) {
 			$id = self::int_of( null === $key ? $entry : self::field( $entry, $key ) );
@@ -326,7 +326,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @phpstan-return list<mixed>
 	 */
-	private static function items( mixed $values ): array {
+	private static function items( $values ): array {
 		return is_array( $values ) ? array_values( $values ) : array();
 	}
 
@@ -338,7 +338,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @return mixed The value; null when the item has no such field.
 	 */
-	private static function field( mixed $item, string $key ): mixed {
+	private static function field( $item, string $key ) {
 		if ( is_array( $item ) ) {
 			return $item[ $key ] ?? null;
 		}
@@ -355,7 +355,7 @@ final class Store_Api_Tagger {
 	 *
 	 * @return int The integer; 0 when the value is not numeric.
 	 */
-	private static function int_of( mixed $value ): int {
+	private static function int_of( $value ): int {
 		return is_numeric( $value ) ? (int) $value : 0;
 	}
 }

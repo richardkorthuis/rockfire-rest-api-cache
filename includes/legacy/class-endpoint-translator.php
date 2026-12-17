@@ -839,7 +839,7 @@ final class Endpoint_Translator {
 	 *
 	 * @return Route_Rule|null
 	 */
-	private function rule_of( mixed $raw ): ?Route_Rule {
+	private function rule_of( $raw ): ?Route_Rule {
 		if ( $raw instanceof Effective_Rule ) {
 			return $raw->rule;
 		}

@@ -59,7 +59,7 @@ final class Health {
 	 *
 	 * @return array<mixed> The debug information with this section added.
 	 */
-	public function debug_information( mixed $info ): array {
+	public function debug_information( $info ): array {
 		$info = is_array( $info ) ? $info : [];
 
 		$info[ self::DEBUG_SECTION ] = [
@@ -179,37 +179,36 @@ final class Health {
 
 		$cause = $this->invalid_cause( $routes );
 		if ( null !== $cause ) {
+			if ( Compiled_Route::VARY_GLOBAL_HEADERS === $cause ) {
+				$invalid_debug = 'bypassed (invalid global vary headers)';
+			} elseif ( Compiled_Route::VARY_MERGED_HEADERS === $cause ) {
+				$invalid_debug = 'bypassed (too many vary headers)';
+			} else {
+				$invalid_debug = 'bypassed (invalid declaration)';
+			}
+
 			return [
 				'label' => $label,
 				'value' => $this->invalid_text( $cause ),
-				'debug' => match ( $cause ) {
-					Compiled_Route::VARY_GLOBAL_HEADERS => 'bypassed (invalid global vary headers)',
-					Compiled_Route::VARY_MERGED_HEADERS => 'bypassed (too many vary headers)',
-					default                             => 'bypassed (invalid declaration)',
-				},
+				'debug' => $invalid_debug,
 			];
 		}
 
-		[ $text, $debug ] = match ( $status ) {
-			Location_Pricing::STATUS_DETECTED   => [
-				__( 'Products and collection data are not cached: a tax-location filter is active', 'rockfire-rest-api-cache' ),
-				'bypassed (detected)',
-			],
-			Location_Pricing::STATUS_FORCED_ON  => [
-				/* translators: %s: name of the filter. */
-				sprintf( __( 'Products and collection data are not cached: location pricing is forced on by the %s filter', 'rockfire-rest-api-cache' ), Hooks::WC_LOCATION_PRICING ),
-				'bypassed (forced)',
-			],
-			Location_Pricing::STATUS_FORCED_OFF => [
-				/* translators: %s: name of the filter. */
-				sprintf( __( 'Products and collection data are cached: location pricing is forced off by the %s filter', 'rockfire-rest-api-cache' ), Hooks::WC_LOCATION_PRICING ),
-				'cached (forced off)',
-			],
-			default                             => [
-				__( 'Products and collection data are cached: no tax-location filter is active', 'rockfire-rest-api-cache' ),
-				'cached',
-			],
-		};
+		if ( Location_Pricing::STATUS_DETECTED === $status ) {
+			$text  = __( 'Products and collection data are not cached: a tax-location filter is active', 'rockfire-rest-api-cache' );
+			$debug = 'bypassed (detected)';
+		} elseif ( Location_Pricing::STATUS_FORCED_ON === $status ) {
+			/* translators: %s: name of the filter. */
+			$text  = sprintf( __( 'Products and collection data are not cached: location pricing is forced on by the %s filter', 'rockfire-rest-api-cache' ), Hooks::WC_LOCATION_PRICING );
+			$debug = 'bypassed (forced)';
+		} elseif ( Location_Pricing::STATUS_FORCED_OFF === $status ) {
+			/* translators: %s: name of the filter. */
+			$text  = sprintf( __( 'Products and collection data are cached: location pricing is forced off by the %s filter', 'rockfire-rest-api-cache' ), Hooks::WC_LOCATION_PRICING );
+			$debug = 'cached (forced off)';
+		} else {
+			$text  = __( 'Products and collection data are cached: no tax-location filter is active', 'rockfire-rest-api-cache' );
+			$debug = 'cached';
+		}
 
 		/* translators: 1: whether products and collection data are cached, and why, 2: the declared currency cookies. */
 		$value = sprintf( __( '%1$s. %2$s.', 'rockfire-rest-api-cache' ), $text, $this->currency_cookies( $routes ) );
@@ -303,24 +302,28 @@ final class Health {
 	 * @return string
 	 */
 	private function invalid_text( string $cause ): string {
-		return match ( $cause ) {
-			Compiled_Route::VARY_GLOBAL_HEADERS => sprintf(
+		if ( Compiled_Route::VARY_GLOBAL_HEADERS === $cause ) {
+			return sprintf(
 				/* translators: 1: name of the constant, 2: name of the filter. */
 				__( 'Products and collection data are not cached: the global vary headers are unusable (see the %1$s constant and the %2$s filter).', 'rockfire-rest-api-cache' ),
 				'RFRAC_GLOBAL_VARY_HEADERS',
 				Hooks::GLOBAL_VARY_HEADERS
-			),
-			Compiled_Route::VARY_MERGED_HEADERS => sprintf(
+			);
+		}
+
+		if ( Compiled_Route::VARY_MERGED_HEADERS === $cause ) {
+			return sprintf(
 				/* translators: %d: the number of request headers a route can vary by. */
 				__( 'Products and collection data are not cached: the global vary headers together with the vary headers of a route are more than %d request headers.', 'rockfire-rest-api-cache' ),
 				Route_Rule::MAX_VARY_HEADERS
-			),
-			default                             => sprintf(
-				/* translators: %s: name of the filter. */
-				__( 'Products and collection data are not cached: the currency-cookie declaration is invalid (see the %s filter).', 'rockfire-rest-api-cache' ),
-				Hooks::WC_CURRENCY_COOKIES
-			),
-		};
+			);
+		}
+
+		return sprintf(
+			/* translators: %s: name of the filter. */
+			__( 'Products and collection data are not cached: the currency-cookie declaration is invalid (see the %s filter).', 'rockfire-rest-api-cache' ),
+			Hooks::WC_CURRENCY_COOKIES
+		);
 	}
 
 	/**

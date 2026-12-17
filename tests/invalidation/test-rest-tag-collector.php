@@ -534,14 +534,14 @@ class Test_Rest_Tag_Collector extends Rfrac_Test_Case {
 		$this->set_permalink_structure( '/%postname%/' ); // The route is only read from a pretty `/wp-json/` path.
 		$_SERVER['REQUEST_METHOD'] = 'GET';
 		$_SERVER['REQUEST_URI']    = '/wp-json/tst/v1/ok';
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		$this->collector->on_main_dispatch();
 		$this->collector->add_tags( array( 'post:5' ) );
 
 		$this->assertTrue( $this->collector->fail_collection( new RuntimeException( 'x' ) ) );
 		$this->assertNull( $this->collector->collect( new WP_REST_Request( 'GET', '/tst/v1/ok' ), null ) );
 
-		$this->assertSame( Bypass_Reason::ERROR, $this->collector->refusal() );
+		$this->assertSame( Bypass_Reason::ERROR(), $this->collector->refusal() );
 		$this->assertSame( 'tags', Failure_Recorder::last()['context'] ?? null );
 		$this->assertSame( '/tst/v1/ok', get_option( Failure_Recorder::OPTION )['subject'] ?? null );
 		delete_option( Failure_Recorder::OPTION );
@@ -588,7 +588,7 @@ class Test_Rest_Tag_Collector extends Rfrac_Test_Case {
 	 * @param string $route Route below `myplugin/v1`.
 	 * @param mixed  $data  Data.
 	 */
-	private function register_custom_route( string $route, mixed $data = array( 'ok' => true ) ): void {
+	private function register_custom_route( string $route, $data = array( 'ok' => true ) ): void {
 		$this->new_rest_server(
 			static function () use ( $route, $data ) {
 				register_rest_route(
@@ -668,7 +668,7 @@ class Test_Rest_Tag_Collector extends Rfrac_Test_Case {
 		$this->collector->on_before_callbacks( null, null, $request );
 		$this->assertNull( $this->collector->collect( $request, null ) );
 		$this->assertSame( 'tags', Failure_Recorder::last()['context'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR, $this->collector->refusal(), 'An incomplete collection is an error, not a tag overflow.' );
+		$this->assertSame( Bypass_Reason::ERROR(), $this->collector->refusal(), 'An incomplete collection is an error, not a tag overflow.' );
 
 		// The flag is drained: the next collection is complete again.
 		remove_all_filters( 'oembed_request_post_id' );
@@ -744,7 +744,7 @@ class Test_Rest_Tag_Collector extends Rfrac_Test_Case {
 		$last = Failure_Recorder::last();
 		$this->assertSame( 'tags', $last['context'] ?? null );
 		$this->assertStringContainsString( 'limit', $last['message'] ?? '' );
-		$this->assertSame( Bypass_Reason::TOO_MANY_TAGS, $this->collector->refusal() );
+		$this->assertSame( Bypass_Reason::TOO_MANY_TAGS(), $this->collector->refusal() );
 
 		// Recorded for the route and never cleared by a later success, also not of the same route.
 		$this->assertSame( '/x', get_option( Failure_Recorder::OPTION )['subject'] ?? null );

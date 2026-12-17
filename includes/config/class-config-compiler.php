@@ -201,7 +201,11 @@ class Config_Compiler {
 	public function __construct( ?Config $config = null, ?\Closure $flush_site = null ) {
 		$this->config     = $config ?? Config::instance();
 		$this->flush_site = $flush_site ?? static function (): void {
-			Api::get()?->invalidator()->flush_all();
+			$api = Api::get();
+
+			if ( null !== $api ) {
+				$api->invalidator()->flush_all();
+			}
 		};
 	}
 
@@ -926,7 +930,7 @@ class Config_Compiler {
 	 *
 	 * @return list<string>
 	 */
-	private function global_ignore_params( mixed $setting ): array {
+	private function global_ignore_params( $setting ): array {
 		$error = $this->config->constant_errors()['RFRAC_GLOBAL_IGNORE_PARAMS'] ?? null;
 		if ( null !== $error ) {
 			$this->global_problems[] = 'RFRAC_GLOBAL_IGNORE_PARAMS: ' . $error;
@@ -988,7 +992,7 @@ class Config_Compiler {
 	 *
 	 * @return list<string>|null The lowercase header names, null when the list is unusable.
 	 */
-	private function global_vary_headers( mixed $setting ): ?array {
+	private function global_vary_headers( $setting ): ?array {
 		$reason = null;
 		$error  = $this->config->constant_errors()['RFRAC_GLOBAL_VARY_HEADERS'] ?? null;
 		if ( null !== $error ) {
@@ -1062,7 +1066,7 @@ class Config_Compiler {
 	 *
 	 * @return list<string>
 	 */
-	private function clean_bypass_list( mixed $filtered, array $defaults, callable $normalize, string $hook ): array {
+	private function clean_bypass_list( $filtered, array $defaults, callable $normalize, string $hook ): array {
 		if ( ! is_array( $filtered ) ) {
 			$this->bypass_problems[] = sprintf( 'the %s filter returned %s instead of an array; the defaults are used', $hook, gettype( $filtered ) );
 			$filtered                = $defaults;
@@ -1141,7 +1145,7 @@ class Config_Compiler {
 	 *
 	 * @return string|null The normalised name, or null when it is not a valid header name.
 	 */
-	public static function normalize_header_name( mixed $name ): ?string {
+	public static function normalize_header_name( $name ): ?string {
 		if ( ! is_string( $name ) ) {
 			return null;
 		}
@@ -1160,7 +1164,7 @@ class Config_Compiler {
 	 *
 	 * @return string|null The prefix as it appears in `$_COOKIE`, or null when it is not a valid cookie name prefix.
 	 */
-	public static function normalize_cookie_prefix( mixed $prefix ): ?string {
+	public static function normalize_cookie_prefix( $prefix ): ?string {
 		if ( ! is_string( $prefix ) ) {
 			return null;
 		}
@@ -1215,7 +1219,7 @@ class Config_Compiler {
 	 *
 	 * @return list<string>
 	 */
-	private function clean_list( mixed $items, string $pattern, bool $lowercase ): array {
+	private function clean_list( $items, string $pattern, bool $lowercase ): array {
 		if ( ! is_array( $items ) ) {
 			return [];
 		}

@@ -51,6 +51,188 @@ final class Compiled_Config {
 	public const FORMAT = 2;
 
 	/**
+	 * Whether caching is enabled.
+	 *
+	 * @var bool
+	 */
+	private bool $enabled;
+
+	/**
+	 * Resolved store: `auto`, `database` or `object_cache`.
+	 *
+	 * @var string
+	 */
+	private string $store_mode;
+
+	/**
+	 * REST URL prefix, without slashes.
+	 *
+	 * @var string
+	 */
+	private string $rest_prefix;
+
+	/**
+	 * Blog charset.
+	 *
+	 * @var string
+	 */
+	private string $charset;
+
+	/**
+	 * Default TTL in seconds.
+	 *
+	 * @var int
+	 */
+	private int $default_ttl;
+
+	/**
+	 * Maximum TTL in seconds.
+	 *
+	 * @var int
+	 */
+	private int $max_ttl;
+
+	/**
+	 * Maximum number of entries.
+	 *
+	 * @var int
+	 */
+	private int $max_entries;
+
+	/**
+	 * Maximum payload size in bytes.
+	 *
+	 * @var int
+	 */
+	private int $max_payload_bytes;
+
+	/**
+	 * Maximum number of query parameters.
+	 *
+	 * @var int
+	 */
+	private int $max_params;
+
+	/**
+	 * Hit sampling rate (0 = off, 1 = every hit).
+	 *
+	 * @var int
+	 */
+	private int $hit_sampling;
+
+	/**
+	 * Query parameters every route accepts.
+	 *
+	 * @var list<string>
+	 */
+	private array $universal_params;
+
+	/**
+	 * Cookie name prefixes that bypass the cache.
+	 *
+	 * @var list<string>
+	 */
+	private array $bypass_cookie_prefixes;
+
+	/**
+	 * Lowercase request header names that carry credentials and bypass the cache.
+	 *
+	 * @var list<string>
+	 */
+	private array $bypass_headers;
+
+	/**
+	 * Allowed CORS origins.
+	 *
+	 * @var list<string>
+	 */
+	private array $cors_origins;
+
+	/**
+	 * Whether `Access-Control-Allow-Origin: *` is allowed.
+	 *
+	 * @var bool
+	 */
+	private bool $cors_wildcard;
+
+	/**
+	 * Response headers replayed on a hit.
+	 *
+	 * @var list<string>
+	 */
+	private array $replay_headers;
+
+	/**
+	 * Whether `?skip_cache` is honoured.
+	 *
+	 * @var bool
+	 */
+	private bool $allow_skip_cache;
+
+	/**
+	 * Database schema version the snapshot was built for.
+	 *
+	 * @var int
+	 */
+	private int $schema_version;
+
+	/**
+	 * Fingerprint of the inputs the snapshot was built from.
+	 *
+	 * @var string
+	 */
+	private string $fingerprint;
+
+	/**
+	 * Whether route discovery still has to run.
+	 *
+	 * @var bool
+	 */
+	private bool $pending_discovery;
+
+	/**
+	 * Compiled routes.
+	 *
+	 * @var list<Compiled_Route>
+	 */
+	private array $routes;
+
+	/**
+	 * Whether hits carry the `Access-Control-Allow-*` headers.
+	 *
+	 * @var bool
+	 */
+	private bool $cors_on_hits;
+
+	/**
+	 * Whether every request bypasses the cache.
+	 *
+	 * @var bool
+	 */
+	private bool $bypass_all;
+
+	/**
+	 * Whether the nonce carriers (`X-WP-Nonce`, `_wpnonce`) are ignored as credential signals.
+	 *
+	 * @var bool
+	 */
+	private bool $nonce_caching;
+
+	/**
+	 * Exact `$_COOKIE` names of the site's login cookies not covered by an unfilterable rule.
+	 *
+	 * @var list<string>
+	 */
+	private array $login_cookies;
+
+	/**
+	 * Lower-case host of the site's home URL (`:port` only when non-default), `''` when unknown.
+	 *
+	 * @var string
+	 */
+	private string $home_host;
+
+	/**
 	 * Constructor. Prefer {@see self::load()} or {@see self::from_array()}.
 	 *
 	 * @param bool             $enabled                Whether caching is enabled.
@@ -88,33 +270,59 @@ final class Compiled_Config {
 	 * @param string           $home_host              Lower-case host of the site's home URL (`:port` only when non-default), `''` when unknown.
 	 */
 	public function __construct(
-		private readonly bool $enabled,
-		private readonly string $store_mode,
-		private readonly string $rest_prefix,
-		private readonly string $charset,
-		private readonly int $default_ttl,
-		private readonly int $max_ttl,
-		private readonly int $max_entries,
-		private readonly int $max_payload_bytes,
-		private readonly int $max_params,
-		private readonly int $hit_sampling,
-		private readonly array $universal_params,
-		private readonly array $bypass_cookie_prefixes,
-		private readonly array $bypass_headers,
-		private readonly array $cors_origins,
-		private readonly bool $cors_wildcard,
-		private readonly array $replay_headers,
-		private readonly bool $allow_skip_cache,
-		private readonly int $schema_version,
-		private readonly string $fingerprint,
-		private readonly bool $pending_discovery,
-		private readonly array $routes,
-		private readonly bool $cors_on_hits = true,
-		private readonly bool $bypass_all = false,
-		private readonly bool $nonce_caching = false,
-		private readonly array $login_cookies = [],
-		private readonly string $home_host = ''
+		bool $enabled,
+		string $store_mode,
+		string $rest_prefix,
+		string $charset,
+		int $default_ttl,
+		int $max_ttl,
+		int $max_entries,
+		int $max_payload_bytes,
+		int $max_params,
+		int $hit_sampling,
+		array $universal_params,
+		array $bypass_cookie_prefixes,
+		array $bypass_headers,
+		array $cors_origins,
+		bool $cors_wildcard,
+		array $replay_headers,
+		bool $allow_skip_cache,
+		int $schema_version,
+		string $fingerprint,
+		bool $pending_discovery,
+		array $routes,
+		bool $cors_on_hits = true,
+		bool $bypass_all = false,
+		bool $nonce_caching = false,
+		array $login_cookies = [],
+		string $home_host = ''
 	) {
+		$this->enabled                = $enabled;
+		$this->store_mode             = $store_mode;
+		$this->rest_prefix            = $rest_prefix;
+		$this->charset                = $charset;
+		$this->default_ttl            = $default_ttl;
+		$this->max_ttl                = $max_ttl;
+		$this->max_entries            = $max_entries;
+		$this->max_payload_bytes      = $max_payload_bytes;
+		$this->max_params             = $max_params;
+		$this->hit_sampling           = $hit_sampling;
+		$this->universal_params       = $universal_params;
+		$this->bypass_cookie_prefixes = $bypass_cookie_prefixes;
+		$this->bypass_headers         = $bypass_headers;
+		$this->cors_origins           = $cors_origins;
+		$this->cors_wildcard          = $cors_wildcard;
+		$this->replay_headers         = $replay_headers;
+		$this->allow_skip_cache       = $allow_skip_cache;
+		$this->schema_version         = $schema_version;
+		$this->fingerprint            = $fingerprint;
+		$this->pending_discovery      = $pending_discovery;
+		$this->routes                 = $routes;
+		$this->cors_on_hits           = $cors_on_hits;
+		$this->bypass_all             = $bypass_all;
+		$this->nonce_caching          = $nonce_caching;
+		$this->login_cookies          = $login_cookies;
+		$this->home_host              = $home_host;
 	}
 
 	/**

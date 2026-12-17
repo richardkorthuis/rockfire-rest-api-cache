@@ -51,38 +51,38 @@ class Test_Site_Health extends Rfrac_Test_Case {
 	 * @return Site_Health
 	 */
 	private function health( array $override = array() ): Site_Health {
-		$base   = array(
-			'plugin_version'        => '1.0.0',
-			'db_version'            => 1,
-			'db_version_expected'   => 1,
-			'tables_present'        => true,
-			'mu_status'             => Mu_Status::CURRENT,
-			'mu_mode'               => 'early',
-			'mu_last_result'        => null,
-			'mu_target_path'        => '/wp-content/mu-plugins/rfrac.php',
-			'mu_template_path'      => '/plugin/mu-plugin/rfrac.php',
-			'mu_dir_writable'       => true,
-			'store_type'            => 'database',
-			'object_cache_detected' => false,
-			'counts'                => array(
+		// The base snapshot, positionally in the order of the constructor; `$override` replaces fields by name.
+		$status = ( new Status(
+			'1.0.0', // Plugin version.
+			1, // Stored schema version.
+			1, // Expected schema version.
+			true, // Tables present.
+			Mu_Status::CURRENT(), // Must-use file state.
+			'early', // Serving mode.
+			null, // Last install result.
+			'/wp-content/mu-plugins/rfrac.php', // Must-use target path.
+			'/plugin/mu-plugin/rfrac.php', // Must-use template path.
+			true, // Must-use directory writable.
+			'database', // Store type.
+			false, // Object cache detected.
+			array(
 				'active'  => 3,
 				'flushed' => 1,
 				'expired' => 2,
 				'total'   => 6,
 				'size'    => 2048,
-			),
-			'total_size'            => 2048,
-			'max_entries'           => 500,
-			'backlog'               => 3,
-			'last_maintenance'      => null,
-			'next_maintenance'      => time() + 600,
-			'cron_disabled'         => false,
-			'coexistence_blocked'   => false,
-			'locked_settings'       => array(),
-			'last_error'            => null,
-			'migration_error'       => null,
-		);
-		$status = new Status( ...array_merge( $base, $override ) );
+			), // Counts.
+			2048, // Total size.
+			500, // Max entries.
+			3, // Backlog.
+			null, // Last maintenance.
+			time() + 600, // Next maintenance.
+			false, // Cron disabled.
+			false, // Coexistence blocked.
+			array(), // Locked settings.
+			null, // Last error.
+			null // Migration error.
+		) )->with( $override );
 		$stub   = new class( $status ) extends Status_Service {
 			/**
 			 * Snapshot.
@@ -188,7 +188,7 @@ class Test_Site_Health extends Rfrac_Test_Case {
 		$result = $this->health(
 			array(
 				'mu_mode'         => 'fallback',
-				'mu_status'       => Mu_Status::MISSING,
+				'mu_status'       => Mu_Status::MISSING(),
 				'mu_target_path'  => '/mu/<b>target</b>.php',
 				'mu_dir_writable' => false,
 				'last_error'      => array(
@@ -219,7 +219,7 @@ class Test_Site_Health extends Rfrac_Test_Case {
 		$result = $this->health(
 			array(
 				'mu_mode'          => 'fallback',
-				'mu_status'        => Mu_Status::MISSING,
+				'mu_status'        => Mu_Status::MISSING(),
 				'mu_target_path'   => WP_CONTENT_DIR . '/mu-plugins/rfrac-early-cache.php',
 				'mu_template_path' => WP_CONTENT_DIR . '/plugins/rockfire-rest-api-cache/mu-plugin/rfrac-early-cache.php',
 			)
@@ -235,7 +235,7 @@ class Test_Site_Health extends Rfrac_Test_Case {
 		$result = $this->health(
 			array(
 				'mu_mode'          => 'fallback',
-				'mu_status'        => Mu_Status::MISSING,
+				'mu_status'        => Mu_Status::MISSING(),
 				'mu_target_path'   => '/srv/shared/mu/rfrac-early-cache.php',
 				'mu_template_path' => 'C:\\srv\\deploy\\rockfire-rest-api-cache\\mu-plugin\\rfrac-early-cache.php',
 			)
@@ -252,7 +252,7 @@ class Test_Site_Health extends Rfrac_Test_Case {
 		$result = $this->health(
 			array(
 				'mu_mode'   => 'fallback',
-				'mu_status' => Mu_Status::OUTDATED,
+				'mu_status' => Mu_Status::OUTDATED(),
 			)
 		)->test_mu_mode();
 		$this->assertSame( 'recommended', $result['status'] );
@@ -411,21 +411,21 @@ class Test_Site_Health extends Rfrac_Test_Case {
 
 	public function test_mu_reason_branches(): void {
 		$cases = array(
-			array( array( 'mu_status' => Mu_Status::DISABLED ), 'RFRAC_DISABLE_MU_INSTALL' ),
+			array( array( 'mu_status' => Mu_Status::DISABLED() ), 'RFRAC_DISABLE_MU_INSTALL' ),
 			array( array( 'mu_dir_writable' => false ), 'not writable' ),
-			array( array( 'mu_status' => Mu_Status::OUTDATED ), 'outdated' ),
+			array( array( 'mu_status' => Mu_Status::OUTDATED() ), 'outdated' ),
 			array(
 				array(
-					'mu_status'      => Mu_Status::MISSING,
+					'mu_status'      => Mu_Status::MISSING(),
 					'mu_last_result' => array(
-						'status' => Mu_Status::MISSING->value,
+						'status' => Mu_Status::MISSING()->value,
 						'code'   => 'copy_failed',
 						'time'   => 1,
 					),
 				),
 				'The last install attempt failed (copy_failed)',
 			),
-			array( array( 'mu_status' => Mu_Status::MISSING ), 'not installed' ),
+			array( array( 'mu_status' => Mu_Status::MISSING() ), 'not installed' ),
 		);
 		foreach ( $cases as $case ) {
 			$result = $this->health( array_merge( array( 'mu_mode' => 'fallback' ), $case[0] ) )->test_mu_mode();
@@ -492,16 +492,16 @@ class Test_Site_Health extends Rfrac_Test_Case {
 	 *
 	 * @return Site_Health
 	 */
-	private function routes_health( array|Throwable $routes ): Site_Health {
+	private function routes_health( $routes ): Site_Health {
 		$service = new class( $routes ) extends Route_Service {
 			/**
 			 * Routes or error.
 			 *
 			 * @var Route_View[]|Throwable
 			 */
-			private array|Throwable $routes;
+			private $routes;
 
-			public function __construct( array|Throwable $routes ) {
+			public function __construct( $routes ) {
 				$this->routes = $routes;
 			}
 

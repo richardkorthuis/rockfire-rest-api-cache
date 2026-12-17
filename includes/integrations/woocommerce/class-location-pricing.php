@@ -97,7 +97,7 @@ final class Location_Pricing {
 	 *
 	 * @return bool
 	 */
-	public function varies( mixed $varies = false, mixed $route_key = '' ): bool {
+	public function varies( $varies = false, $route_key = '' ): bool {
 		return (bool) $varies || ( is_string( $route_key ) && Store_Routes::is_price_bearing( $route_key ) && self::filtered( self::detected() ) );
 	}
 
@@ -108,14 +108,16 @@ final class Location_Pricing {
 	 * (a wildcard rule can cover them). A customer is loaded for front-end requests only, never for an anonymous
 	 * Store API request, so one that is loaded means the prices may be the visitor's own.
 	 *
+	 * The filter also passes the payload size in bytes as a fourth argument. The veto does not depend on it, so it is
+	 * not declared: PHP drops the surplus argument.
+	 *
 	 * @param mixed $allowed  Whether another callback allows storing.
 	 * @param mixed $route    Request route.
 	 * @param mixed $rule_key Key of the matched route rule.
-	 * @param mixed $size     Payload size in bytes.
 	 *
 	 * @return mixed `$allowed` for a route that is not price-bearing, while nothing varies the prices or when the bypass is forced off, else false.
 	 */
-	public function allow_store( mixed $allowed = true, mixed $route = '', mixed $rule_key = '', mixed $size = 0 ): mixed { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Hook signature.
+	public function allow_store( $allowed = true, $route = '', $rule_key = '' ) {
 		if ( false === $allowed ) {
 			return $allowed;
 		}

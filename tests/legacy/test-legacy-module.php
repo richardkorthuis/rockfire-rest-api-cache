@@ -213,7 +213,9 @@ class Test_Legacy_Module extends Rfrac_E2e_Test_Case {
 	 * @return Plugin
 	 */
 	private function live_container( Rfrac_Serving_Harness $harness ): Plugin {
-		$plugin = ( new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' ) )->getValue( $harness );
+		$property = new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' );
+		$property->setAccessible( true );
+		$plugin = $property->getValue( $harness );
 		$this->assertInstanceOf( Plugin::class, $plugin );
 		return $plugin;
 	}
@@ -344,6 +346,7 @@ class Test_Legacy_Module extends Rfrac_E2e_Test_Case {
 			$this->fail( 'An entry breaking the hooks() contract must be rejected.' );
 		} catch ( InvalidArgumentException $e ) {
 			$this->assertStringContainsString( '::hooks() must return a list of', $e->getMessage() );
+			$this->assertStringContainsString( get_class( $component ), $e->getMessage(), 'The message names the class of the component.' );
 		}
 
 		$this->assertSame( $legacy, $this->plugin->legacy_hooks(), 'Nothing is registered, not even the entries before the bad one.' );

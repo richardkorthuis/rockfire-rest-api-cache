@@ -390,6 +390,8 @@ class Test_Readme_Screenshots extends TestCase {
 	 * @return void
 	 */
 	public function test_script_fails_when_captions_and_files_disagree( array $captions, array $files, string $at, string $reason ): void {
+		$this->skip_below_php_8();
+
 		$root = $this->make_plugin( $captions, $files );
 
 		$result = $this->run_process( array( PHP_BINARY, $root . '/bin/check-readme.php' ), $root );
@@ -405,6 +407,8 @@ class Test_Readme_Screenshots extends TestCase {
 	 * @return void
 	 */
 	public function test_script_ignores_a_screenshot_file_that_git_does_not_track(): void {
+		$this->skip_below_php_8();
+
 		$root = $this->make_plugin( array( '1. First', '2. Second' ), array( 'screenshot-1.png' ) );
 		file_put_contents( $root . '/.wordpress-org/screenshot-2.png', "PNG\n" );
 
@@ -427,6 +431,8 @@ class Test_Readme_Screenshots extends TestCase {
 	 * @return void
 	 */
 	public function test_script_fails_when_git_cannot_list_the_screenshot_files(): void {
+		$this->skip_below_php_8();
+
 		$root = $this->make_plugin( array( '1. First', '2. Second' ), array( 'screenshot-1.png', 'screenshot-2.png' ) );
 
 		$lib      = $root . '/bin/lib/distignore.php';
@@ -449,6 +455,8 @@ class Test_Readme_Screenshots extends TestCase {
 	 * @return void
 	 */
 	public function test_script_passes_and_prints_the_counts_when_captions_and_files_agree(): void {
+		$this->skip_below_php_8();
+
 		$root = $this->make_plugin(
 			array( '1. First', '2. Second' ),
 			array( 'screenshot-1.png', 'screenshot-2.png', 'icon-256x256.png', 'banner-772x250.png' )
@@ -469,6 +477,8 @@ class Test_Readme_Screenshots extends TestCase {
 	 * @return void
 	 */
 	public function test_script_fails_when_the_wp_cli_reference_is_not_linked(): void {
+		$this->skip_below_php_8();
+
 		$root = $this->make_plugin( array( '1. First' ), array( 'screenshot-1.png' ) );
 		file_put_contents( $root . '/includes/cli/class-command.php', "<?php\n/**\n * Flush.\n *\n * [--all]\n * : Everything.\n *\n * @subcommand flush\n */\n" );
 
@@ -501,7 +511,7 @@ class Test_Readme_Screenshots extends TestCase {
 				'Tags: cache',
 				'Requires at least: 6.6',
 				'Tested up to: 6.8',
-				'Requires PHP: 8.1',
+				'Requires PHP: 7.4',
 				'Stable tag: 1.0.0',
 				'License: GPLv2 or later',
 				'License URI: https://www.gnu.org/licenses/gpl-2.0.html',
@@ -598,6 +608,18 @@ class Test_Readme_Screenshots extends TestCase {
 		$this->assertIsInt( $index, "{$text} is not a line of the fixture readme." );
 
 		return $index + 1;
+	}
+
+	/**
+	 * Marks the test skipped below PHP 8.0: the scripts of bin/ run on PHP 8.x, so the tests that run one in a child
+	 * process have nothing to run on PHP 7.4.
+	 *
+	 * @return void
+	 */
+	private function skip_below_php_8(): void {
+		if ( PHP_VERSION_ID < 80000 ) {
+			$this->markTestSkipped( 'bin/ scripts run on PHP 8.x' );
+		}
 	}
 
 	/**

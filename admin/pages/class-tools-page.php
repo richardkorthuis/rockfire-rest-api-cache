@@ -259,7 +259,7 @@ class Tools_Page implements Page_Interface {
 		}
 
 		$mu = $this->status_service->install_mu();
-		if ( Mu_Status::CURRENT === $mu ) {
+		if ( Mu_Status::CURRENT() === $mu ) {
 			$this->notices->success( __( 'The must-use file is installed; REST API Cache now serves cache hits early.', 'rockfire-rest-api-cache' ) );
 			return Admin_Url::back( $this->url() );
 		}

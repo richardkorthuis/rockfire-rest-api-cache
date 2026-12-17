@@ -27,7 +27,7 @@ final class Null_Tag_Provider implements Tag_Provider_Interface {
 	 * @return string[]
 	 * @phpstan-return list<string>
 	 */
-	public function collect( \WP_REST_Request $request, mixed $data ): array {
+	public function collect( \WP_REST_Request $request, $data ): array {
 		return array();
 	}
 

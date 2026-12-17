@@ -160,7 +160,9 @@ abstract class Rfrac_Test_Case extends WP_UnitTestCase {
 	protected function reset_plugin_invalidators(): void {
 		global $wp_filter;
 		$invalidators = array();
-		$built        = ( new ReflectionProperty( Plugin::class, 'invalidator' ) )->getValue( Plugin::instance() );
+		$booted       = new ReflectionProperty( Plugin::class, 'invalidator' );
+		$booted->setAccessible( true );
+		$built = $booted->getValue( Plugin::instance() );
 		if ( $built instanceof Invalidator ) {
 			$invalidators[] = $built;
 		}
@@ -176,7 +178,9 @@ abstract class Rfrac_Test_Case extends WP_UnitTestCase {
 		}
 		foreach ( $invalidators as $invalidator ) {
 			foreach ( array( 'pending', 'deferred', 'failed' ) as $property ) {
-				( new ReflectionProperty( Invalidator::class, $property ) )->setValue( $invalidator, array() );
+				$buffer = new ReflectionProperty( Invalidator::class, $property );
+				$buffer->setAccessible( true );
+				$buffer->setValue( $invalidator, array() );
 			}
 		}
 	}

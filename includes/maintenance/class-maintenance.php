@@ -113,7 +113,7 @@ class Maintenance {
 	 * @param Config                   $config     Config.
 	 * @param Lock                     $lock       Lock.
 	 */
-	public function __construct( Repository $repository, Store_Interface|\Closure $store, Config $config, Lock $lock ) {
+	public function __construct( Repository $repository, $store, Config $config, Lock $lock ) {
 		$this->repository = $repository;
 		$this->store      = $store instanceof Store_Interface ? static fn(): Store_Interface => $store : $store;
 		$this->config     = $config;

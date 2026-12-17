@@ -81,7 +81,7 @@ abstract class Rfrac_Serving_Test_Case extends Rfrac_Policy_Test_Case {
 			function ( string $line, bool $replace = true ): void {
 				$this->headers[] = $line;
 			},
-			function (): never {
+			function (): void {
 				throw new Rfrac_Test_Exit( 'exit' );
 			},
 			function ( string $out ): void {

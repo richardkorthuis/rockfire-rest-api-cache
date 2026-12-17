@@ -86,7 +86,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return mixed The decision; only a strict `true` flushes.
 	 */
-	public function meta( mixed $flush, string $meta_type, int $object_id, string $meta_key, mixed $meta_value, string $action = '' ): mixed {
+	public function meta( $flush, string $meta_type, int $object_id, string $meta_key, $meta_value, string $action = '' ) {
 		unset( $action );
 
 		$flush = Bridge::filter( 'wp_rest_cache/flush_on_meta_update', array( $flush, $meta_type, 0, $object_id, $meta_key, $meta_value ) );
@@ -112,7 +112,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return mixed The decision; only a strict `true` flushes.
 	 */
-	public function set_terms( mixed $flush, mixed $object_id, mixed $terms, mixed $tt_ids, mixed $taxonomy, mixed $append, mixed $old_tt_ids ): mixed {
+	public function set_terms( $flush, $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
 		return Bridge::filter( 'wp_rest_cache/flush_on_set_terms', array( $flush, $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) );
 	}
 
@@ -130,7 +130,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return mixed The tags, as they were given.
 	 */
-	public function invalidation_tags( mixed $tags, mixed $event = '', mixed $context = array() ): mixed {
+	public function invalidation_tags( $tags, $event = '', $context = array() ) {
 		unset( $event );
 		if ( $this->firing || ! is_array( $tags ) ) {
 			return $tags;
@@ -155,7 +155,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return mixed The capability; the engine falls back to its default for anything but a non-empty string.
 	 */
-	public function capability( mixed $capability ): mixed {
+	public function capability( $capability ) {
 		return Bridge::filter( 'wp_rest_cache/settings_capability', array( $capability ) );
 	}
 
@@ -183,7 +183,7 @@ final class Invalidation_Bridge {
 
 		$term_ids = $context['term_ids'] ?? null;
 		if ( is_array( $term_ids ) && '' !== $taxonomy ) {
-			$ids = array_values( array_filter( array_map( static fn( mixed $id ): int => self::id( $id ), $term_ids ), static fn( int $id ): bool => $id > 0 ) );
+			$ids = array_values( array_filter( array_map( static fn( $id ): int => self::id( $id ), $term_ids ), static fn( int $id ): bool => $id > 0 ) );
 			if ( array() !== $ids ) {
 				Bridge::action( 'wp_rest_cache/pre_delete_related_caches_batch', array( $ids, $taxonomy ) );
 			}
@@ -214,7 +214,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return int The ID, 0 when the value is neither an integer nor a string of digits.
 	 */
-	private static function id( mixed $value ): int {
+	private static function id( $value ): int {
 		if ( is_int( $value ) ) {
 			return $value;
 		}
@@ -228,7 +228,7 @@ final class Invalidation_Bridge {
 	 *
 	 * @return string The name, `''` when the value is not a string.
 	 */
-	private static function name( mixed $value ): string {
+	private static function name( $value ): string {
 		return is_string( $value ) ? $value : '';
 	}
 }

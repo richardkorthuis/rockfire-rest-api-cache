@@ -151,7 +151,7 @@ final class Hook_Findings {
 	 *
 	 * @return void
 	 */
-	public function record( mixed $config = null ): void {
+	public function record( $config = null ): void {
 		unset( $config );
 
 		$this->store( Findings::GROUP_HOOKS, $this->hook_findings() );
@@ -320,16 +320,19 @@ final class Hook_Findings {
 	 * @return string
 	 */
 	private static function unsupported_message( string $name, string $reason, string $note ): string {
-		$message = match ( $reason ) {
+		if ( Hook_Registry::REASON_ADMIN_UI === $reason ) {
 			/* translators: %s: a hook of the original plugin. */
-			Hook_Registry::REASON_ADMIN_UI => sprintf( __( '%s is hooked, but the admin screens were rebuilt and the hook is never fired, so the callback never runs.', 'rockfire-rest-api-cache' ), $name ),
+			$message = sprintf( __( '%s is hooked, but the admin screens were rebuilt and the hook is never fired, so the callback never runs.', 'rockfire-rest-api-cache' ), $name );
+		} elseif ( Hook_Registry::REASON_REMOVED === $reason ) {
 			/* translators: %s: a hook of the original plugin. */
-			Hook_Registry::REASON_REMOVED  => sprintf( __( '%s is hooked, but the feature it belongs to was removed and the hook is never fired, so the callback never runs.', 'rockfire-rest-api-cache' ), $name ),
+			$message = sprintf( __( '%s is hooked, but the feature it belongs to was removed and the hook is never fired, so the callback never runs.', 'rockfire-rest-api-cache' ), $name );
+		} elseif ( Hook_Registry::REASON_NO_SEAM === $reason ) {
 			/* translators: %s: a hook of the original plugin. */
-			Hook_Registry::REASON_NO_SEAM  => sprintf( __( '%s is hooked, but there is no place where this plugin could fire it, so the callback never runs.', 'rockfire-rest-api-cache' ), $name ),
+			$message = sprintf( __( '%s is hooked, but there is no place where this plugin could fire it, so the callback never runs.', 'rockfire-rest-api-cache' ), $name );
+		} else {
 			/* translators: %s: a hook of the original plugin. */
-			default                        => sprintf( __( '%s is hooked, but the feature it belongs to is planned for a later release, so the callback never runs.', 'rockfire-rest-api-cache' ), $name ),
-		};
+			$message = sprintf( __( '%s is hooked, but the feature it belongs to is planned for a later release, so the callback never runs.', 'rockfire-rest-api-cache' ), $name );
+		}
 
 		return '' === $note ? $message : $message . ' ' . $note;
 	}
@@ -350,13 +353,17 @@ final class Hook_Findings {
 		$files = array_values( array_unique( $files ) );
 		$list  = implode( ', ', array_slice( $files, 0, self::MAX_FILES ) ) . ( count( $files ) > self::MAX_FILES ? ', …' : '' );
 
-		return match ( $kind ) {
+		if ( Callback_Locator::LOAD_ORDER === $kind ) {
 			/* translators: 1: a hook of the original plugin, 2: a file name, 3: the list of files. */
-			Callback_Locator::LOAD_ORDER    => sprintf( __( '%1$s has callbacks in must-use files that load after %2$s, so a cache hit served early does not apply them: %3$s', 'rockfire-rest-api-cache' ), $name, $mu, $list ),
+			return sprintf( __( '%1$s has callbacks in must-use files that load after %2$s, so a cache hit served early does not apply them: %3$s', 'rockfire-rest-api-cache' ), $name, $mu, $list );
+		}
+
+		if ( Callback_Locator::FALLBACK_ONLY === $kind ) {
 			/* translators: 1: a hook of the original plugin, 2: the list of files. */
-			Callback_Locator::FALLBACK_ONLY => sprintf( __( '%1$s has callbacks in plugins, which a cache hit served early does not apply; only the fallback path does: %2$s', 'rockfire-rest-api-cache' ), $name, $list ),
-			/* translators: 1: a hook of the original plugin, 2: the list of files. */
-			default                         => sprintf( __( '%1$s has callbacks in a theme or in a file that cannot be found, so no cache hit applies them: %2$s', 'rockfire-rest-api-cache' ), $name, $list ),
-		};
+			return sprintf( __( '%1$s has callbacks in plugins, which a cache hit served early does not apply; only the fallback path does: %2$s', 'rockfire-rest-api-cache' ), $name, $list );
+		}
+
+		/* translators: 1: a hook of the original plugin, 2: the list of files. */
+		return sprintf( __( '%1$s has callbacks in a theme or in a file that cannot be found, so no cache hit applies them: %2$s', 'rockfire-rest-api-cache' ), $name, $list );
 	}
 }

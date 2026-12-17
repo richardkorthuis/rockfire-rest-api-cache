@@ -186,7 +186,7 @@ final class Tags {
 	 * @param mixed $tag Candidate tag.
 	 * @return string|null Normalised tag, or null when invalid.
 	 */
-	public static function normalize( mixed $tag ): ?string {
+	public static function normalize( $tag ): ?string {
 		if ( ! is_string( $tag ) ) {
 			return null;
 		}
@@ -241,7 +241,10 @@ final class Tags {
 	 * @param string|iterable<mixed> $tags Tags, or a string of tags separated by commas and/or whitespace.
 	 * @return list<string> Unique tags in ascending order.
 	 */
-	public static function normalize_many( string|iterable $tags ): array {
+	public static function normalize_many( $tags ): array {
+		if ( ! is_iterable( $tags ) ) {
+			$tags = (string) $tags; // As the former `string|iterable` declaration did for a scalar.
+		}
 		if ( is_string( $tags ) ) {
 			$tags = preg_split( '/[\s,]+/', $tags, -1, PREG_SPLIT_NO_EMPTY );
 			$tags = false === $tags ? array() : $tags;

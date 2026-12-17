@@ -59,16 +59,16 @@ final class Hit_Filter_Pass implements Hit_Filters_Interface {
 		$name = 'skip_caching';
 		try {
 			if ( apply_filters( 'wp_rest_cache/skip_caching', false ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+				return Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 			}
 
 			$name = 'allow_skip_cache';
 			if ( array_key_exists( 'skip_cache', $context->params ) && apply_filters( 'wp_rest_cache/allow_skip_cache', $config->allow_skip_cache() ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::SKIP_CACHE, $decision->rule );
+				return Policy_Decision::bypass( Bypass_Reason::SKIP_CACHE(), $decision->rule );
 			}
 		} catch ( \Throwable $e ) {
 			self::record( $name, $e, $context );
-			return Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+			return Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 		}
 
 		return $decision;
@@ -233,7 +233,7 @@ final class Hit_Filter_Pass implements Hit_Filters_Interface {
 	 *
 	 * @return void
 	 */
-	private static function record( string $name, \Throwable|string $error, Request_Context $context ): void {
+	private static function record( string $name, $error, Request_Context $context ): void {
 		Failure_Recorder::record( 'hook:' . Hook_Registry::PREFIX . $name, $error, (string) $context->route );
 	}
 }

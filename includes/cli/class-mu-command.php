@@ -63,16 +63,16 @@ class Mu_Command extends \WP_CLI_Command {
 		$target = $this->installer->target_path();
 		$status = $this->installer->status();
 
-		if ( Mu_Status::DISABLED === $status ) {
+		if ( Mu_Status::DISABLED() === $status ) {
 			\WP_CLI::error( Mu_Help::reason( 'disabled' ) );
 		}
-		if ( Mu_Status::CURRENT === $status ) {
+		if ( Mu_Status::CURRENT() === $status ) {
 			/* translators: %s: absolute path of the must-use file */
 			\WP_CLI::success( sprintf( __( 'The must-use file is already up to date: %s', 'rockfire-rest-api-cache' ), $target ) );
 			return;
 		}
 
-		if ( Mu_Status::CURRENT === $this->installer->install( false ) ) {
+		if ( Mu_Status::CURRENT() === $this->installer->install( false ) ) {
 			/* translators: %s: absolute path of the must-use file */
 			\WP_CLI::success( sprintf( __( 'Installed the must-use file: %s', 'rockfire-rest-api-cache' ), $target ) );
 			return;

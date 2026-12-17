@@ -98,9 +98,13 @@ abstract class Rfrac_Matrix_Test_Case extends Rfrac_Serving_Test_Case {
 		wp_using_ext_object_cache( $this->ext_cache );
 		wp_cache_flush_group( 'rfrac' );
 		wp_cache_delete( 'generation', 'rfrac' );
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		if ( null !== $this->booted_engine_hooks ) {
-			( new ReflectionProperty( Plugin::class, 'engine_hooks' ) )->setValue( Plugin::instance(), $this->booted_engine_hooks );
+			$engine_hooks = new ReflectionProperty( Plugin::class, 'engine_hooks' );
+			$engine_hooks->setAccessible( true );
+			$engine_hooks->setValue( Plugin::instance(), $this->booted_engine_hooks );
 		}
 		wp_set_current_user( 0 );
 		parent::tear_down();
@@ -157,7 +161,9 @@ abstract class Rfrac_Matrix_Test_Case extends Rfrac_Serving_Test_Case {
 	protected function configure_site( string $store ): void {
 		$plugin = Plugin::instance();
 		wp_using_ext_object_cache( 'object_cache' === $store );
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( $plugin, array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( $plugin, array() );
 
 		$server                   = new Spy_REST_Server();
 		$GLOBALS['wp_rest_server'] = $server;
@@ -176,9 +182,13 @@ abstract class Rfrac_Matrix_Test_Case extends Rfrac_Serving_Test_Case {
 		);
 
 		foreach ( array( 'rule_post_types', 'rule_taxonomies' ) as $memo ) {
-			( new ReflectionProperty( Relevance::class, $memo ) )->setValue( $plugin->relevance(), null );
+			$memo_property = new ReflectionProperty( Relevance::class, $memo );
+			$memo_property->setAccessible( true );
+			$memo_property->setValue( $plugin->relevance(), null );
 		}
-		( new ReflectionProperty( Rest_Tag_Collector::class, 'rules' ) )->setValue( $plugin->tag_provider(), null );
+		$rules = new ReflectionProperty( Rest_Tag_Collector::class, 'rules' );
+		$rules->setAccessible( true );
+		$rules->setValue( $plugin->tag_provider(), null );
 		$this->reset_plugin_invalidators();
 	}
 
@@ -205,7 +215,9 @@ abstract class Rfrac_Matrix_Test_Case extends Rfrac_Serving_Test_Case {
 	protected function serve( string $uri ): string {
 		wp_set_current_user( 0 );
 		Request_State::reset();
-		( new ReflectionProperty( Capture::class, 'handled' ) )->setValue( Plugin::instance()->capture(), false );
+		$handled = new ReflectionProperty( Capture::class, 'handled' );
+		$handled->setAccessible( true );
+		$handled->setValue( Plugin::instance()->capture(), false );
 		$this->stored_keys = array();
 		$this->simulate( untrailingslashit( (string) wp_parse_url( rest_url(), PHP_URL_PATH ) ) . $uri );
 		// Capture stores only for a request whose lookup recorded a flush epoch: this one's is a miss at the current epoch.
@@ -246,7 +258,9 @@ abstract class Rfrac_Matrix_Test_Case extends Rfrac_Serving_Test_Case {
 	 */
 	protected function serve_after_lookup( string $uri, callable $during ): string {
 		wp_set_current_user( 0 );
-		( new ReflectionProperty( Capture::class, 'handled' ) )->setValue( Plugin::instance()->capture(), false );
+		$handled = new ReflectionProperty( Capture::class, 'handled' );
+		$handled->setAccessible( true );
+		$handled->setValue( Plugin::instance()->capture(), false );
 		$this->stored_keys = array();
 		$this->simulate( untrailingslashit( (string) wp_parse_url( rest_url(), PHP_URL_PATH ) ) . $uri );
 

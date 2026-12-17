@@ -168,7 +168,7 @@ final class Constant_Fallback implements Fallback_Constants_Interface {
 	 *
 	 * @return mixed
 	 */
-	private static function invalid_ttl( array $defined ): mixed {
+	private static function invalid_ttl( array $defined ) {
 		foreach ( [ Original_Settings::TIMEOUT, Original_Settings::TIMEOUT_INTERVAL ] as $constant ) {
 			if ( array_key_exists( $constant, $defined ) && null === Settings_Schema::to_int( $defined[ $constant ] ) ) {
 				return $defined[ $constant ];

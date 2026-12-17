@@ -221,7 +221,7 @@ class Test_Shim_Contracts extends WP_UnitTestCase {
 	public function test_the_findings_are_shown_by_the_import_page_and_site_health(): void {
 		// The reference says REST API Cache → Import and Site Health list the classes group.
 		foreach ( array( 'includes/legacy/class-import-page.php', 'includes/legacy/class-health.php' ) as $file ) {
-			$this->assertMatchesRegularExpression( "/Findings::GROUP_CLASSES\s*=>\s*__\(\s*'Classes'/", $this->source( $file ), "$file no longer labels the classes group." );
+			$this->assertMatchesRegularExpression( "/Findings::GROUP_CLASSES\b[^;]*__\(\s*'Classes'/", $this->source( $file ), "$file no longer labels the classes group." );
 		}
 	}
 }

@@ -199,11 +199,11 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 			$policy ?? $this->policy(),
 			new Repository(),
 			$provider ?? new Null_Tag_Provider(),
-			Compiled_Config::load( ... ),
+			\Closure::fromCallable( array( Compiled_Config::class, 'load' ) ),
 			static fn( Compiled_Config $config ): Request_Context => Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() ),
 			null,
 			$factory,
-			$this->sent_headers( ... ),
+			\Closure::fromCallable( array( $this, 'sent_headers' ) ),
 			$filters
 		);
 		add_filter( 'rest_exposed_cors_headers', array( $this->capture, 'record_expose_headers' ), PHP_INT_MAX, 2 );
@@ -417,7 +417,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok', array( 'HTTP_ACCEPT_LANGUAGE' => 'nl' ) );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -433,7 +433,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok', array( 'HTTP_X_NEW_KEY' => 'secret' ) );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::CREDENTIALS->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::CREDENTIALS()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -533,7 +533,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok?search=q' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::PARAMS_CHANGED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::PARAMS_CHANGED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -547,7 +547,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->wire();
 		$this->serve( '/tst/v1/ok?search=q' );
 
-		$this->assertSame( Bypass_Reason::PARAMS_CHANGED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::PARAMS_CHANGED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -579,7 +579,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 	public function test_nothing_is_stored_while_the_coexistence_guard_blocks(): void {
 		$this->block_by_coexistence();
-		$this->wire( null, null, new Cache_Policy( Coexistence_Guard::is_blocked( ... ) ) );
+		$this->wire( null, null, new Cache_Policy( \Closure::fromCallable( array( Coexistence_Guard::class, 'is_blocked' ) ) ) );
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->seen_headers['X-Rfrac-Cache'] ?? null );
@@ -839,14 +839,14 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 	public function test_a_bypass_of_decide_marks_the_response_and_stores_nothing(): void {
 		$fake            = new Rfrac_Fake_Hit_Filters();
-		$fake->on_decide = static fn( Policy_Decision $decision ): Policy_Decision => Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+		$fake->on_decide = static fn( Policy_Decision $decision ): Policy_Decision => Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 		$this->wire( null, null, null, $fake );
 
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assert_nothing_stored();
 		$this->assertSame( 'BYPASS', $this->seen_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FILTERED->value, $this->seen_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FILTERED()->value, $this->seen_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array( 'decide' ), $fake->calls, 'A decision that is not cacheable is not keyed.' );
 	}
 
@@ -874,7 +874,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assert_nothing_stored();
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FILTERED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FILTERED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertNull( Failure_Recorder::last(), 'A refused key is a bypass, not a failure.' );
 	}
 
@@ -945,7 +945,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assert_nothing_stored();
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::VARY_COOKIE->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertNull( Failure_Recorder::last(), 'A stale declaration is a bypass, not a failure.' );
 	}
 
@@ -956,7 +956,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok', array(), array( 'cur' => 'EUR' ) );
 
 		$this->assert_nothing_stored();
-		$this->assertSame( Bypass_Reason::VARY_COOKIE->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 	}
 
 	public function test_a_changed_value_list_stores_nothing(): void {
@@ -967,7 +967,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok', array(), array( 'cur' => 'EUR' ) );
 
 		$this->assert_nothing_stored();
-		$this->assertSame( Bypass_Reason::VARY_COOKIE->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 	}
 
 	public function test_an_invalid_live_declaration_stores_nothing(): void {
@@ -977,7 +977,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assert_nothing_stored();
-		$this->assertSame( Bypass_Reason::VARY_COOKIE->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::VARY_COOKIE()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 	}
 
 	public function test_an_equal_live_declaration_stores_the_response(): void {
@@ -1054,7 +1054,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertSame( 'BYPASS', $this->seen_headers['X-Rfrac-Cache'] ?? null );
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$this->assertSame( Bypass_Reason::DISABLED->value, $this->seen_headers['X-Rfrac-Cache-Reason'] ?? null );
+			$this->assertSame( Bypass_Reason::DISABLED()->value, $this->seen_headers['X-Rfrac-Cache-Reason'] ?? null );
 		} else {
 			$this->assertArrayNotHasKey( 'X-Rfrac-Cache-Reason', $this->seen_headers );
 		}
@@ -1116,7 +1116,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertSame( 'BYPASS', $response->get_headers()['X-Rfrac-Cache'] ?? null );
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$this->assertSame( Bypass_Reason::METHOD->value, $response->get_headers()['X-Rfrac-Cache-Reason'] ?? null );
+			$this->assertSame( Bypass_Reason::METHOD()->value, $response->get_headers()['X-Rfrac-Cache-Reason'] ?? null );
 		} else {
 			$this->assertArrayNotHasKey( 'X-Rfrac-Cache-Reason', $response->get_headers() );
 		}
@@ -1255,7 +1255,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertSame( array(), $this->stored_keys, 'No rfrac/stored event for an entry that is not served.' );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 'boom', Failure_Recorder::last()['message'] ?? null, 'Nothing was stored, so nothing is cleared, and nothing failed.' );
 		$this->assertSame( 5, wp_cache_get( 'count', 'rfrac' ), 'An entry that was not kept is not counted.' );
 	}
@@ -1397,7 +1397,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $this->stored_keys, 'No rfrac/stored event.' );
 		$this->assertNull( Failure_Recorder::last(), 'A refusal is not a failure.' );
 		$this->assertSame( $recorded + 1, $this->flush_epoch(), 'The refusal itself flushes nothing.' );
@@ -1412,7 +1412,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertInstanceOf( Entry_Data::class, $this->written );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $this->stored_keys, 'No rfrac/stored event.' );
 		$this->assertNull( Failure_Recorder::last() );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'The row was deleted.' );
@@ -1432,7 +1432,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertInstanceOf( Entry_Data::class, $this->written );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $this->stored_keys );
 		$this->assertNull( Failure_Recorder::last() );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No row with that key exists.' );
@@ -1449,7 +1449,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertInstanceOf( Entry_Data::class, $this->written );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $this->stored_keys, 'No rfrac/stored event.' );
 		$this->assertNull( Failure_Recorder::last() );
 		$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), 'The delete failed, so the row is still there.' );
@@ -1468,7 +1468,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve_with_failing_writes( array( 'break_entry_deletes' ) );
 
 		$this->assertInstanceOf( Entry_Data::class, $this->written );
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $this->stored_keys );
 		$this->assertNull( Failure_Recorder::last() );
 		$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), 'The delete failed, so the row is still there.' );
@@ -1495,7 +1495,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'The entry may still be active: not a clean flushed bypass.' );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'The entry may still be active: not a clean flushed bypass.' );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null );
 		$this->assertSame( array(), $this->stored_keys, 'No rfrac/stored event.' );
 	}
@@ -1518,7 +1518,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->serve( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::FLUSHED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::FLUSHED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertNull( Failure_Recorder::last() );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
 	}
@@ -1544,7 +1544,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 		$this->assert_no_lookup_failure_recorded();
 	}
@@ -1571,7 +1571,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve_without_lookup( '/tst/v1/ok' );
 
 		$recorder->stop();
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_flush_epoch/' ), 'There is no baseline to compare an epoch read now with.' );
 		$this->assert_no_lookup_failure_recorded();
 		$this->assertSame( 2, Failure_Recorder::last()['count'] ?? null, 'Nothing was stored, so nothing is cleared: the refusal is recorded after the earlier failure.' );
@@ -1581,7 +1581,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->wire();
 		$this->serve_without_lookup( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 		$this->assert_no_lookup_failure_recorded();
 
@@ -1627,7 +1627,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->assertTrue( Request_State::lookup_done() );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 		$this->assert_no_lookup_failure_recorded();
 	}
@@ -1635,7 +1635,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 	public static function lookups_without_an_epoch(): array {
 		return array(
 			'a cacheable decision whose epoch was not read' => array( null ),
-			'a lookup that ended as a bypass'               => array( Bypass_Reason::FILTERED ),
+			'a lookup that ended as a bypass'               => array( Bypass_Reason::FILTERED() ),
 		);
 	}
 
@@ -1652,7 +1652,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		if ( $observed ) {
 			Request_State::record_outdated_snapshot();
 		}
-		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED ), null, null );
+		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED() ), null, null );
 		if ( $rebuilt ) {
 			Request_State::record_snapshot_rebuilt();
 		}
@@ -1669,7 +1669,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'The verdict is still no_lookup.' );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'The verdict is still no_lookup.' );
 		$this->assert_nothing_stored();
 		$this->assertNull( Failure_Recorder::last(), 'The next request of the route is stored, so nothing is recorded.' );
 	}
@@ -1689,7 +1689,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->serve( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 		$this->assert_no_lookup_failure_recorded();
 	}
@@ -1709,7 +1709,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->serve( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$last = Failure_Recorder::last();
 		$this->assertIsArray( $last );
 		$this->assertSame( 'boom', $last['message'] ?? null, 'The refusal neither recorded nor cleared anything.' );
@@ -1720,19 +1720,19 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 	public function test_a_lookup_that_failed_is_still_an_error_whatever_the_snapshot(): void {
 		$this->simulate( '/wp-json/tst/v1/ok' );
 		Request_State::record_outdated_snapshot();
-		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		Request_State::record_snapshot_rebuilt();
 		$this->wire();
 
 		$this->serve( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
 	public function test_a_lookup_that_threw_stores_nothing_when_a_flush_committed_before_the_store(): void {
 		$this->simulate( '/wp-json/tst/v1/ok' );
-		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( $this->lookup_context(), Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		update_option( Failure_Recorder::OPTION, $this->failure( 'lookup', '/tst/v1/ok' ), false );
 		$this->commit_a_flush();
 		$this->wire();
@@ -1740,7 +1740,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 		$this->assertSame( 'lookup', Failure_Recorder::last()['context'] ?? null, 'The failure of the lookup is not cleared by a response that was not stored.' );
 	}
@@ -1760,7 +1760,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -1771,7 +1771,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->failing_epoch_reads( fn() => $this->serve( '/tst/v1/ok' ) );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null );
 		$this->assert_nothing_stored();
 	}
@@ -1802,7 +1802,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		}
 
 		$this->assertInstanceOf( Entry_Data::class, $this->written );
-		$this->assertSame( Bypass_Reason::ERROR->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ERROR()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null );
 		$this->assertSame( array(), $this->stored_keys );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'The entry written before the failed read was deleted.' );
@@ -1851,56 +1851,56 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 	public static function not_stored_responses(): array {
 		return array(
-			'not 200'                  => array( '/tst/v1/missing', Bypass_Reason::STATUS ),
-			'Set-Cookie header'        => array( '/tst/v1/cookie', Bypass_Reason::SET_COOKIE ),
-			'header() cookie'          => array( '/tst/v1/php-cookie', Bypass_Reason::SET_COOKIE ),
-			'empty result'             => array( '/tst/v1/empty', Bypass_Reason::EMPTY ),
-			'logged in'                => array( '/tst/v1/admin', Bypass_Reason::USER ),
+			'not 200'                  => array( '/tst/v1/missing', Bypass_Reason::STATUS() ),
+			'Set-Cookie header'        => array( '/tst/v1/cookie', Bypass_Reason::SET_COOKIE() ),
+			'header() cookie'          => array( '/tst/v1/php-cookie', Bypass_Reason::SET_COOKIE() ),
+			'empty result'             => array( '/tst/v1/empty', Bypass_Reason::EMPTY() ),
+			'logged in'                => array( '/tst/v1/admin', Bypass_Reason::USER() ),
 			'no-cache'                 => array(
 				'/tst/v1/ok',
-				Bypass_Reason::PRIVATE,
+				Bypass_Reason::PRIVATE(),
 				static fn() => add_filter( 'rest_send_nocache_headers', '__return_true' ),
 			),
 			'max-age=0'                => array(
 				'/tst/v1/ok',
-				Bypass_Reason::PRIVATE,
+				Bypass_Reason::PRIVATE(),
 				static function ( self $test ): void {
 					$test->php_sent[] = 'Cache-Control: max-age=0';
 				},
 			),
 			'too large'                => array(
 				'/tst/v1/big',
-				Bypass_Reason::TOO_LARGE,
+				Bypass_Reason::TOO_LARGE(),
 				static fn( self $test ) => $test->configure( array( 'max_payload_bytes' => 1024 ) ),
 			),
 			'too many tags'            => array(
 				'/tst/v1/ok',
-				Bypass_Reason::TOO_MANY_TAGS,
+				Bypass_Reason::TOO_MANY_TAGS(),
 				static fn( self $test ) => $test->provider( array_map( static fn( int $i ): string => 'post:' . $i, range( 1, Cache_Policy::MAX_TAGS + 1 ) ) ),
 			),
 			'vetoed'                   => array(
 				'/tst/v1/ok',
-				Bypass_Reason::FILTERED,
+				Bypass_Reason::FILTERED(),
 				static fn() => add_filter( Hooks::STORE_ALLOWED, '__return_false' ),
 			),
 			'provider refused'         => array(
 				'/tst/v1/ok',
-				Bypass_Reason::FILTERED,
+				Bypass_Reason::FILTERED(),
 				static fn( self $test ) => $test->provider( null ),
 			),
 			'collector overflow'       => array(
 				'/tst/v1/ok',
-				Bypass_Reason::TOO_MANY_TAGS,
-				static fn( self $test ) => $test->refusing_provider( Bypass_Reason::TOO_MANY_TAGS ),
+				Bypass_Reason::TOO_MANY_TAGS(),
+				static fn( self $test ) => $test->refusing_provider( Bypass_Reason::TOO_MANY_TAGS() ),
 			),
 			'collection incomplete'    => array(
 				'/tst/v1/ok',
-				Bypass_Reason::ERROR,
-				static fn( self $test ) => $test->refusing_provider( Bypass_Reason::ERROR ),
+				Bypass_Reason::ERROR(),
+				static fn( self $test ) => $test->refusing_provider( Bypass_Reason::ERROR() ),
 			),
 			'store threw an exception' => array(
 				'/tst/v1/ok',
-				Bypass_Reason::ERROR,
+				Bypass_Reason::ERROR(),
 				static fn() => add_filter(
 					Hooks::ENTRY_TTL,
 					static function () {
@@ -1920,10 +1920,18 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 	 */
 	private function refusing_provider( Bypass_Reason $reason ): Refusal_Aware_Tag_Provider_Interface {
 		return new class( $reason ) implements Refusal_Aware_Tag_Provider_Interface {
-			public function __construct( private readonly Bypass_Reason $reason ) {
+			/**
+			 * The reason every response is refused with.
+			 *
+			 * @var Bypass_Reason
+			 */
+			private Bypass_Reason $reason;
+
+			public function __construct( Bypass_Reason $reason ) {
+				$this->reason = $reason;
 			}
 
-			public function collect( WP_REST_Request $request, mixed $data ): ?array {
+			public function collect( WP_REST_Request $request, $data ): ?array {
 				return null;
 			}
 
@@ -1942,11 +1950,11 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$method  = new ReflectionMethod( Capture::class, 'mark_outcome' );
 		$method->setAccessible( true );
 
-		$method->invoke( $capture, $server, Bypass_Reason::STATUS, false );
+		$method->invoke( $capture, $server, Bypass_Reason::STATUS(), false );
 		$this->assertSame( 'BYPASS', $server->sent_headers['X-Rfrac-Cache'] ?? null );
 		$this->assertArrayNotHasKey( 'X-Rfrac-Cache-Reason', $server->sent_headers, 'Not for a request that is not a REST request.' );
 
-		$this->assertSame( array( 'X-Rfrac-Cache' => 'BYPASS' ), Response_Writer::bypass_headers( Bypass_Reason::STATUS, false ), 'Not without WP_DEBUG.' );
+		$this->assertSame( array( 'X-Rfrac-Cache' => 'BYPASS' ), Response_Writer::bypass_headers( Bypass_Reason::STATUS(), false ), 'Not without WP_DEBUG.' );
 	}
 
 	public function test_outcome_is_not_sent_by_core_once_output_has_started(): void {
@@ -2116,7 +2124,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 				$this->key = $key;
 			}
 
-			public function collect( WP_REST_Request $request, mixed $data ): ?array {
+			public function collect( WP_REST_Request $request, $data ): ?array {
 				return array( 'post:1' );
 			}
 
@@ -2132,7 +2140,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 	public function test_throwing_provider_is_swallowed(): void {
 		$provider = new class() implements Tag_Provider_Interface {
-			public function collect( WP_REST_Request $request, mixed $data ): ?array {
+			public function collect( WP_REST_Request $request, $data ): ?array {
 				throw new LogicException( 'boom' );
 			}
 			public function reset(): void {
@@ -2182,7 +2190,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::ENTRY_CEILING->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ENTRY_CEILING()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 150, Rfrac_Entry_Fixtures::count(), 'Nothing was stored.' );
 		$this->assertSame( array(), $this->stored_keys );
 		$this->assertSame( 150, wp_cache_get( 'count', 'rfrac' ), 'The fresh count replaced the stale one.' );
@@ -2195,7 +2203,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 
 		$this->serve( '/tst/v1/ok' );
 
-		$this->assertSame( Bypass_Reason::ENTRY_CEILING->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ENTRY_CEILING()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 150, wp_cache_get( 'count', 'rfrac' ) );
 	}
 
@@ -2259,7 +2267,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 			$this->assertSame( $outcome, $this->server->sent_headers['X-Rfrac-Cache'] ?? null, 'Request ' . $i );
 		}
 
-		$this->assertSame( Bypass_Reason::ENTRY_CEILING->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::ENTRY_CEILING()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 1, $recounts(), 'Only the first request counted; the bumped cached count stopped the third.' );
 		$this->assertSame( 150, Rfrac_Entry_Fixtures::count() );
 	}
@@ -2362,12 +2370,26 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 			public int $collects      = 0;
 			public int $resets        = 0;
 			public ?string $last_route = null;
-			public mixed $last_data   = null;
 
-			public function __construct( private readonly ?array $tags ) {
+			/**
+			 * The last data handed to `collect()`.
+			 *
+			 * @var mixed
+			 */
+			public $last_data = null;
+
+			/**
+			 * The tags `collect()` returns.
+			 *
+			 * @var string[]|null
+			 */
+			private ?array $tags;
+
+			public function __construct( ?array $tags ) {
+				$this->tags = $tags;
 			}
 
-			public function collect( WP_REST_Request $request, mixed $data ): ?array {
+			public function collect( WP_REST_Request $request, $data ): ?array {
 				++$this->collects;
 				$this->last_route = $request->get_route();
 				$this->last_data  = $data;
@@ -2415,7 +2437,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->assertSame( 'BYPASS', $this->seen_headers['X-Rfrac-Cache'] ?? null, 'Provisional at dispatch.' );
 		$this->assertArrayNotHasKey( 'X-Rfrac-Cache-Reason', $this->seen_headers, 'The switch was off at dispatch.' );
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::DISABLED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::DISABLED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assert_nothing_stored();
 	}
 
@@ -2437,7 +2459,7 @@ class Test_Capture extends Rfrac_Serving_Test_Case {
 		$this->serve_without_lookup( '/tst/v1/ok' );
 
 		$this->assertSame( 'BYPASS', $this->server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::DISABLED->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'Not no_lookup.' );
+		$this->assertSame( Bypass_Reason::DISABLED()->value, $this->server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'Not no_lookup.' );
 		$this->assert_nothing_stored();
 	}
 }

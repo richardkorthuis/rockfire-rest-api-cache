@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Rockfire – REST API Cache 1.1.1\n"
+"Project-Id-Version: Rockfire – REST API Cache 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rockfire-rest-api-cache/\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-16T10:03:25+00:00\n"
+"POT-Creation-Date: 2026-12-17T08:57:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: rockfire-rest-api-cache\n"
@@ -44,7 +44,7 @@ msgstr ""
 
 #: admin/class-admin.php:241
 #: admin/class-admin.php:242
-#: includes/health/class-site-health.php:388
+#: includes/health/class-site-health.php:396
 msgid "REST API Cache"
 msgstr ""
 
@@ -341,8 +341,8 @@ msgid "Limits"
 msgstr ""
 
 #: admin/pages/class-settings-page.php:172
-#: includes/health/class-site-health.php:563
-#: includes/legacy/class-health.php:457
+#: includes/health/class-site-health.php:571
+#: includes/legacy/class-health.php:472
 msgid "Performance"
 msgstr ""
 
@@ -1015,7 +1015,7 @@ msgid "Only a user who can manage plugins (a network administrator on multisite)
 msgstr ""
 
 #: admin/views/status-table.php:109
-#: includes/health/class-site-health.php:403
+#: includes/health/class-site-health.php:411
 msgid "Store"
 msgstr ""
 
@@ -1034,7 +1034,7 @@ msgid "%1$d active, %2$d flushed, %3$d expired, %4$d total (%5$s)"
 msgstr ""
 
 #: admin/views/status-table.php:135
-#: includes/health/class-site-health.php:424
+#: includes/health/class-site-health.php:432
 #: includes/services/class-settings-service.php:88
 msgid "Maximum entries"
 msgstr ""
@@ -1048,12 +1048,12 @@ msgid "Last maintenance"
 msgstr ""
 
 #: admin/views/status-table.php:147
-#: includes/health/class-site-health.php:428
+#: includes/health/class-site-health.php:436
 msgid "Next maintenance"
 msgstr ""
 
 #: admin/views/status-table.php:148
-#: includes/health/class-site-health.php:379
+#: includes/health/class-site-health.php:387
 msgid "Not scheduled"
 msgstr ""
 
@@ -1062,7 +1062,7 @@ msgid "WP-Cron disabled"
 msgstr ""
 
 #: admin/views/status-table.php:155
-#: includes/health/class-site-health.php:395
+#: includes/health/class-site-health.php:403
 msgid "Database version"
 msgstr ""
 
@@ -1308,249 +1308,249 @@ msgstr ""
 msgid "--network requires multisite."
 msgstr ""
 
-#: includes/health/class-site-health.php:86
+#: includes/health/class-site-health.php:94
 msgid "REST API Cache early serving"
 msgstr ""
 
-#: includes/health/class-site-health.php:90
+#: includes/health/class-site-health.php:98
 msgid "REST API Cache database tables"
 msgstr ""
 
-#: includes/health/class-site-health.php:94
+#: includes/health/class-site-health.php:102
 msgid "REST API Cache cleanup"
 msgstr ""
 
-#: includes/health/class-site-health.php:98
+#: includes/health/class-site-health.php:106
 msgid "REST API Cache storage"
 msgstr ""
 
-#: includes/health/class-site-health.php:103
+#: includes/health/class-site-health.php:111
 msgid "REST API Cache routes with their own access check"
 msgstr ""
 
-#: includes/health/class-site-health.php:123
+#: includes/health/class-site-health.php:131
 msgid "Security"
 msgstr ""
 
-#: includes/health/class-site-health.php:130
+#: includes/health/class-site-health.php:138
 msgid "REST API Cache could not check the access of its cached routes"
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/health/class-site-health.php:133
+#: includes/health/class-site-health.php:141
 #, php-format
 msgid "Reading the registered REST routes failed: %s"
 msgstr ""
 
-#: includes/health/class-site-health.php:146
+#: includes/health/class-site-health.php:154
 msgid "Cached REST routes have no access checks of their own"
 msgstr ""
 
-#: includes/health/class-site-health.php:147
+#: includes/health/class-site-health.php:155
 msgid "Every cached route is public, or checks access with WordPress core's own permission checks."
 msgstr ""
 
 #. translators: %d: number of routes not listed.
-#: includes/health/class-site-health.php:173
+#: includes/health/class-site-health.php:181
 #, php-format
 msgid "and %d more route"
 msgid_plural "and %d more routes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/health/class-site-health.php:176
+#: includes/health/class-site-health.php:184
 msgid "These cached routes check access with their own permission callback. Responses are only stored for visitors who are not logged in, but when such a check relies on something the cache does not see, such as a secret request header or the visitor's IP address, a response one visitor was allowed to see is served to every visitor."
 msgstr ""
 
 #. translators: 1: constant name, 2: filter name.
-#: includes/health/class-site-health.php:180
+#: includes/health/class-site-health.php:188
 #, php-format
 msgid "Keep caching a route only when it is public to every visitor who is not logged in. If its check relies on a request header, add that header to %1$s in wp-config.php or with the %2$s filter."
 msgstr ""
 
 #. translators: %d: number of routes.
-#: includes/health/class-site-health.php:190
+#: includes/health/class-site-health.php:198
 #, php-format
 msgid "%d cached REST route checks access with its own permission callback"
 msgid_plural "%d cached REST routes check access with their own permission callback"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/health/class-site-health.php:197
+#: includes/health/class-site-health.php:205
 msgid "Open the REST API Cache routes"
 msgstr ""
 
-#: includes/health/class-site-health.php:215
+#: includes/health/class-site-health.php:223
 msgid "Cached REST responses are served early"
 msgstr ""
 
-#: includes/health/class-site-health.php:216
+#: includes/health/class-site-health.php:224
 msgid "The must-use file is installed and up to date; cached responses are served before most of WordPress loads."
 msgstr ""
 
-#: includes/health/class-site-health.php:220
+#: includes/health/class-site-health.php:228
 msgid "Early serving is not active; responses are served after plugins load."
 msgstr ""
 
 #. translators: 1: path of the must-use template, 2: path of the must-use file.
-#: includes/health/class-site-health.php:228
+#: includes/health/class-site-health.php:236
 #, php-format
 msgid "To install it manually, copy %1$s to %2$s."
 msgstr ""
 
-#: includes/health/class-site-health.php:237
+#: includes/health/class-site-health.php:245
 msgid "Early serving of cached REST responses is not active"
 msgstr ""
 
-#: includes/health/class-site-health.php:253
+#: includes/health/class-site-health.php:261
 msgid "The database tables of the cache are missing, so nothing can be cached. Deactivate and reactivate the plugin to recreate them."
 msgstr ""
 
-#: includes/health/class-site-health.php:256
+#: includes/health/class-site-health.php:264
 msgid "REST API Cache tables are missing"
 msgstr ""
 
 #. translators: 1: installed database version, 2: expected database version.
-#: includes/health/class-site-health.php:262
+#: includes/health/class-site-health.php:270
 #, php-format
 msgid "The database tables exist, but the last upgrade did not finish (database version %1$s, expected %2$s). Deactivate and reactivate the plugin to run the upgrade again."
 msgstr ""
 
-#: includes/health/class-site-health.php:268
+#: includes/health/class-site-health.php:276
 msgid "REST API Cache database upgrade is incomplete"
 msgstr ""
 
-#: includes/health/class-site-health.php:274
+#: includes/health/class-site-health.php:282
 msgid "REST API Cache tables are present"
 msgstr ""
 
-#: includes/health/class-site-health.php:275
+#: includes/health/class-site-health.php:283
 msgid "Both database tables of the cache exist and are up to date."
 msgstr ""
 
 #. translators: 1: number of entries waiting for cleanup, 2: threshold.
-#: includes/health/class-site-health.php:299
+#: includes/health/class-site-health.php:307
 #, php-format
 msgid "%1$s entries are waiting for cleanup (threshold: %2$s)."
 msgstr ""
 
-#: includes/health/class-site-health.php:306
+#: includes/health/class-site-health.php:314
 msgid "The maintenance task is not scheduled."
 msgstr ""
 
-#: includes/health/class-site-health.php:308
+#: includes/health/class-site-health.php:316
 msgid "The maintenance task is more than an hour overdue."
 msgstr ""
 
-#: includes/health/class-site-health.php:316
+#: includes/health/class-site-health.php:324
 msgid "REST API Cache cleanup is up to date"
 msgstr ""
 
-#: includes/health/class-site-health.php:317
+#: includes/health/class-site-health.php:325
 msgid "Expired and flushed entries are cleaned up on schedule."
 msgstr ""
 
-#: includes/health/class-site-health.php:327
+#: includes/health/class-site-health.php:335
 msgid "REST API Cache cleanup needs attention"
 msgstr ""
 
-#: includes/health/class-site-health.php:346
+#: includes/health/class-site-health.php:354
 msgid "REST API Cache uses the persistent object cache"
 msgstr ""
 
-#: includes/health/class-site-health.php:347
+#: includes/health/class-site-health.php:355
 msgid "Persistent object cache detected; payloads are stored in the object cache."
 msgstr ""
 
-#: includes/health/class-site-health.php:353
+#: includes/health/class-site-health.php:361
 msgid "REST API Cache is set to the object cache, but there is no persistent object cache"
 msgstr ""
 
-#: includes/health/class-site-health.php:354
+#: includes/health/class-site-health.php:362
 msgid "The store is set to the object cache, but no persistent object cache is installed, so cached payloads do not survive between requests and nothing is served from the cache. Install a persistent object cache or set the store to the database or automatic."
 msgstr ""
 
-#: includes/health/class-site-health.php:359
+#: includes/health/class-site-health.php:367
 msgid "Payloads are stored in the database (one indexed query per hit)."
 msgstr ""
 
-#: includes/health/class-site-health.php:361
+#: includes/health/class-site-health.php:369
 msgid "No persistent object cache; payloads are stored in the database (one indexed query per hit)."
 msgstr ""
 
-#: includes/health/class-site-health.php:363
+#: includes/health/class-site-health.php:371
 msgid "REST API Cache uses the database"
 msgstr ""
 
-#: includes/health/class-site-health.php:391
+#: includes/health/class-site-health.php:399
 msgid "Plugin version"
 msgstr ""
 
-#: includes/health/class-site-health.php:399
+#: includes/health/class-site-health.php:407
 msgid "Serving mode"
 msgstr ""
 
-#: includes/health/class-site-health.php:407
+#: includes/health/class-site-health.php:415
 msgid "Active entries"
 msgstr ""
 
-#: includes/health/class-site-health.php:411
+#: includes/health/class-site-health.php:419
 msgid "Flushed entries"
 msgstr ""
 
-#: includes/health/class-site-health.php:415
+#: includes/health/class-site-health.php:423
 msgid "Expired entries"
 msgstr ""
 
-#: includes/health/class-site-health.php:419
+#: includes/health/class-site-health.php:427
 msgid "Total size"
 msgstr ""
 
-#: includes/health/class-site-health.php:432
+#: includes/health/class-site-health.php:440
 msgid "Settings locked by a constant"
 msgstr ""
 
-#: includes/health/class-site-health.php:433
+#: includes/health/class-site-health.php:441
 #: includes/legacy/class-health.php:366
 #: includes/legacy/class-health.php:386
 msgid "None"
 msgstr ""
 
-#: includes/health/class-site-health.php:458
+#: includes/health/class-site-health.php:466
 msgid "Installing the must-use file is disabled by RFRAC_DISABLE_MU_INSTALL."
 msgstr ""
 
-#: includes/health/class-site-health.php:461
+#: includes/health/class-site-health.php:469
 msgid "The must-use directory is not writable."
 msgstr ""
 
-#: includes/health/class-site-health.php:464
+#: includes/health/class-site-health.php:472
 msgid "The must-use file is outdated."
 msgstr ""
 
 #. translators: %s: failure code of the last install attempt.
-#: includes/health/class-site-health.php:469
+#: includes/health/class-site-health.php:477
 #, php-format
 msgid "The last install attempt failed (%s)."
 msgstr ""
 
-#: includes/health/class-site-health.php:471
+#: includes/health/class-site-health.php:479
 msgid "The must-use file is not installed."
 msgstr ""
 
 #. translators: %s: error message.
-#: includes/health/class-site-health.php:487
+#: includes/health/class-site-health.php:495
 #, php-format
 msgid "Last migration error: %s"
 msgstr ""
 
 #. translators: 1: where the failure happened, 2: error message.
-#: includes/health/class-site-health.php:517
+#: includes/health/class-site-health.php:525
 #, php-format
 msgid "Last recorded failure in %1$s: %2$s"
 msgstr ""
 
-#: includes/health/class-site-health.php:541
+#: includes/health/class-site-health.php:549
 msgid "Open the REST API Cache tools"
 msgstr ""
 
@@ -1600,18 +1600,18 @@ msgstr ""
 msgid "Per-visitor pricing"
 msgstr ""
 
-#: includes/integrations/woocommerce/class-health.php:195
+#: includes/integrations/woocommerce/class-health.php:198
 msgid "Products and collection data are not cached: a tax-location filter is active"
 msgstr ""
 
 #. translators: %s: name of the filter.
-#: includes/integrations/woocommerce/class-health.php:200
+#: includes/integrations/woocommerce/class-health.php:202
 #, php-format
 msgid "Products and collection data are not cached: location pricing is forced on by the %s filter"
 msgstr ""
 
 #. translators: %s: name of the filter.
-#: includes/integrations/woocommerce/class-health.php:205
+#: includes/integrations/woocommerce/class-health.php:206
 #, php-format
 msgid "Products and collection data are cached: location pricing is forced off by the %s filter"
 msgstr ""
@@ -1621,39 +1621,39 @@ msgid "Products and collection data are cached: no tax-location filter is active
 msgstr ""
 
 #. translators: 1: whether products and collection data are cached, and why, 2: the declared currency cookies.
-#: includes/integrations/woocommerce/class-health.php:215
+#: includes/integrations/woocommerce/class-health.php:214
 #, php-format
 msgid "%1$s. %2$s."
 msgstr ""
 
-#: includes/integrations/woocommerce/class-health.php:220
+#: includes/integrations/woocommerce/class-health.php:219
 msgid "The current status takes effect after the next recompile."
 msgstr ""
 
 #. translators: 1: name of the constant, 2: name of the filter.
-#: includes/integrations/woocommerce/class-health.php:309
+#: includes/integrations/woocommerce/class-health.php:308
 #, php-format
 msgid "Products and collection data are not cached: the global vary headers are unusable (see the %1$s constant and the %2$s filter)."
 msgstr ""
 
 #. translators: %d: the number of request headers a route can vary by.
-#: includes/integrations/woocommerce/class-health.php:315
+#: includes/integrations/woocommerce/class-health.php:317
 #, php-format
 msgid "Products and collection data are not cached: the global vary headers together with the vary headers of a route are more than %d request headers."
 msgstr ""
 
 #. translators: %s: name of the filter.
-#: includes/integrations/woocommerce/class-health.php:320
+#: includes/integrations/woocommerce/class-health.php:324
 #, php-format
 msgid "Products and collection data are not cached: the currency-cookie declaration is invalid (see the %s filter)."
 msgstr ""
 
-#: includes/integrations/woocommerce/class-health.php:346
+#: includes/integrations/woocommerce/class-health.php:349
 msgid "No currency cookies declared"
 msgstr ""
 
 #. translators: 1: name of a cookie, 2: number of values the cookie may have.
-#: includes/integrations/woocommerce/class-health.php:356
+#: includes/integrations/woocommerce/class-health.php:359
 #, php-format
 msgid "%1$s (%2$d value)"
 msgid_plural "%1$s (%2$d values)"
@@ -1661,13 +1661,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the declared currency cookies, comma separated.
-#: includes/integrations/woocommerce/class-health.php:363
+#: includes/integrations/woocommerce/class-health.php:366
 #, php-format
 msgid "Currency cookies: %s"
 msgstr ""
 
 #: includes/integrations/woocommerce/class-module.php:195
 msgid "WooCommerce catalog"
+msgstr ""
+
+#: includes/invalidation/functions.php:47
+#: includes/invalidation/functions.php:181
+msgid "The tags must be a string or an array of strings."
 msgstr ""
 
 #: includes/legacy/class-bridge.php:109
@@ -1864,72 +1869,72 @@ msgstr ""
 
 #: includes/legacy/class-health.php:398
 #: includes/legacy/class-import-page.php:122
-#: includes/legacy/class-import-page.php:495
+#: includes/legacy/class-import-page.php:521
 msgid "Import"
 msgstr ""
 
-#: includes/legacy/class-health.php:399
-#: includes/legacy/class-import-page.php:496
+#: includes/legacy/class-health.php:400
+#: includes/legacy/class-import-page.php:523
 msgid "Hooks"
 msgstr ""
 
-#: includes/legacy/class-health.php:400
-#: includes/legacy/class-import-page.php:497
+#: includes/legacy/class-health.php:402
+#: includes/legacy/class-import-page.php:525
 msgid "Load order"
 msgstr ""
 
-#: includes/legacy/class-health.php:401
-#: includes/legacy/class-import-page.php:498
+#: includes/legacy/class-health.php:404
+#: includes/legacy/class-import-page.php:527
 msgid "Endpoints"
 msgstr ""
 
-#: includes/legacy/class-health.php:402
-#: includes/legacy/class-import-page.php:499
+#: includes/legacy/class-health.php:406
+#: includes/legacy/class-import-page.php:529
 msgid "Classes"
 msgstr ""
 
-#: includes/legacy/class-health.php:403
-#: includes/legacy/class-import-page.php:500
+#: includes/legacy/class-health.php:408
+#: includes/legacy/class-import-page.php:531
 msgid "Notice"
 msgstr ""
 
-#: includes/legacy/class-health.php:417
+#: includes/legacy/class-health.php:423
 msgid "imported"
 msgstr ""
 
-#: includes/legacy/class-health.php:418
+#: includes/legacy/class-health.php:425
 msgid "kept"
 msgstr ""
 
-#: includes/legacy/class-health.php:419
+#: includes/legacy/class-health.php:427
 msgid "adjusted"
 msgstr ""
 
-#: includes/legacy/class-health.php:420
+#: includes/legacy/class-health.php:429
 msgid "skipped"
 msgstr ""
 
-#: includes/legacy/class-health.php:421
+#: includes/legacy/class-health.php:431
 msgid "unsupported"
 msgstr ""
 
-#: includes/legacy/class-health.php:435
+#: includes/legacy/class-health.php:446
 msgid "honoured"
 msgstr ""
 
-#: includes/legacy/class-health.php:436
+#: includes/legacy/class-health.php:448
 msgid "shadowed"
 msgstr ""
 
-#: includes/legacy/class-health.php:437
+#: includes/legacy/class-health.php:450
 msgid "invalid"
 msgstr ""
 
-#: includes/legacy/class-health.php:438
+#: includes/legacy/class-health.php:452
 msgid "no effect"
 msgstr ""
 
-#: includes/legacy/class-health.php:464
+#: includes/legacy/class-health.php:479
 msgid "Open the import page"
 msgstr ""
 
@@ -1962,37 +1967,37 @@ msgid "%s is hooked, but the admin screens were rebuilt and the hook is never fi
 msgstr ""
 
 #. translators: %s: a hook of the original plugin.
-#: includes/legacy/class-hook-findings.php:327
+#: includes/legacy/class-hook-findings.php:328
 #, php-format
 msgid "%s is hooked, but the feature it belongs to was removed and the hook is never fired, so the callback never runs."
 msgstr ""
 
 #. translators: %s: a hook of the original plugin.
-#: includes/legacy/class-hook-findings.php:329
+#: includes/legacy/class-hook-findings.php:331
 #, php-format
 msgid "%s is hooked, but there is no place where this plugin could fire it, so the callback never runs."
 msgstr ""
 
 #. translators: %s: a hook of the original plugin.
-#: includes/legacy/class-hook-findings.php:331
+#: includes/legacy/class-hook-findings.php:334
 #, php-format
 msgid "%s is hooked, but the feature it belongs to is planned for a later release, so the callback never runs."
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: a file name, 3: the list of files.
-#: includes/legacy/class-hook-findings.php:355
+#: includes/legacy/class-hook-findings.php:358
 #, php-format
 msgid "%1$s has callbacks in must-use files that load after %2$s, so a cache hit served early does not apply them: %3$s"
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: the list of files.
-#: includes/legacy/class-hook-findings.php:357
+#: includes/legacy/class-hook-findings.php:363
 #, php-format
 msgid "%1$s has callbacks in plugins, which a cache hit served early does not apply; only the fallback path does: %2$s"
 msgstr ""
 
 #. translators: 1: a hook of the original plugin, 2: the list of files.
-#: includes/legacy/class-hook-findings.php:359
+#: includes/legacy/class-hook-findings.php:367
 #, php-format
 msgid "%1$s has callbacks in a theme or in a file that cannot be found, so no cache hit applies them: %2$s"
 msgstr ""
@@ -2082,7 +2087,7 @@ msgid "Imported the settings of WP REST Cache: %1$d imported, %2$d kept, %3$d ad
 msgstr ""
 
 #: includes/legacy/class-import-page.php:352
-#: includes/legacy/class-import-page.php:479
+#: includes/legacy/class-import-page.php:502
 msgid "The settings are saved; the cache configuration is rebuilt on a later request."
 msgstr ""
 
@@ -2096,39 +2101,39 @@ msgstr ""
 msgid "%1$s Details: %2$s"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:460
+#: includes/legacy/class-import-page.php:477
 msgid "Imported"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:461
+#: includes/legacy/class-import-page.php:479
 msgid "Kept"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:462
+#: includes/legacy/class-import-page.php:481
 msgid "Adjusted"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:463
+#: includes/legacy/class-import-page.php:483
 msgid "Skipped"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:464
+#: includes/legacy/class-import-page.php:485
 msgid "Unsupported"
 msgstr ""
 
-#: includes/legacy/class-import-page.php:478
+#: includes/legacy/class-import-page.php:500
 msgid "The settings are saved and the cache configuration is up to date."
 msgstr ""
 
-#: includes/legacy/class-import-page.php:480
+#: includes/legacy/class-import-page.php:504
 msgid "Nothing needed to change."
 msgstr ""
 
-#: includes/legacy/class-import-page.php:481
+#: includes/legacy/class-import-page.php:506
 msgid "The settings could not be saved."
 msgstr ""
 
-#: includes/legacy/class-import-page.php:501
+#: includes/legacy/class-import-page.php:534
 msgid "Other findings"
 msgstr ""
 

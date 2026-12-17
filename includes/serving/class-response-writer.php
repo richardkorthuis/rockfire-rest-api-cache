@@ -93,7 +93,7 @@ final class Response_Writer {
 		$this->emit_header = $emit_header ?? static function ( string $line, bool $replace = true ): void {
 			header( $line, $replace );
 		};
-		$this->terminate   = $terminate ?? static function (): never {
+		$this->terminate   = $terminate ?? static function (): void {
 			exit;
 		};
 		$this->output      = $output ?? static function ( string $payload ): void {
@@ -117,7 +117,7 @@ final class Response_Writer {
 	 *
 	 * @throws \LogicException When the injected terminate closure returns.
 	 */
-	public function send_hit( Cached_Response $response, Request_Context $context, Compiled_Config $config, ?Policy_Decision $decision = null, ?bool $cors = null ): never {
+	public function send_hit( Cached_Response $response, Request_Context $context, Compiled_Config $config, ?Policy_Decision $decision = null, ?bool $cors = null ): void {
 		$cors ??= $config->cors_on_hits();
 
 		// Build and validate everything first: a failure here leaves the request untouched.
@@ -140,7 +140,7 @@ final class Response_Writer {
 			self::add( $lines, (string) $name, (string) $value );
 		}
 
-		self::add_cors( $lines, $context, $config, $decision?->rule, $cors, $methods );
+		self::add_cors( $lines, $context, $config, null !== $decision ? $decision->rule : null, $cors, $methods );
 		self::add( $lines, 'X-Rfrac-Cache', 'HIT' );
 		$payload = $response->payload;
 

@@ -862,6 +862,81 @@ class Test_Legacy_Import_Admin extends Rfrac_Test_Case {
 		$this->assertSame( array( 's4', 's6', 's5', 's3', 's2', 's1' ), $ordered );
 	}
 
+	public function test_the_findings_keep_their_order_within_a_status_beyond_the_sort_of_a_short_list(): void {
+		// PHP before 8.0 sorts a list of more than 16 elements without keeping the order of equal ones.
+		$statuses = array( Finding::ADJUSTED, Finding::SKIPPED, Finding::UNSUPPORTED, Finding::KEPT, Finding::IMPORTED, 'zz_unknown' );
+		$findings = array();
+		for ( $i = 0; $i < 48; $i++ ) {
+			$findings[] = $this->finding_with_status( $statuses[ ( $i * 7 + intdiv( $i, 4 ) ) % 6 ], sprintf( 's%02d', $i ) );
+		}
+
+		$expected = array();
+		foreach ( $statuses as $status ) {
+			foreach ( $findings as $finding ) {
+				if ( $status === $finding->status ) {
+					$expected[] = $finding->subject;
+				}
+			}
+		}
+
+		$ordered = array_map( static fn( Finding $finding ): string => $finding->subject, Import_Page::ordered( $findings ) );
+
+		$this->assertCount( 48, $ordered );
+		$this->assertSame( $expected, $ordered );
+		$this->assertSame( 's00', $findings[0]->subject, 'The input is not touched.' );
+		$this->assertContains( 'zz_unknown', array_map( static fn( Finding $finding ): string => $finding->status, $findings ) );
+	}
+
+	public function test_the_labels_of_the_page_echo_what_they_do_not_know(): void {
+		$this->assertSame( 'Imported', Import_Page::status_label( Finding::IMPORTED ) );
+		$this->assertSame( 'Kept', Import_Page::status_label( Finding::KEPT ) );
+		$this->assertSame( 'Adjusted', Import_Page::status_label( Finding::ADJUSTED ) );
+		$this->assertSame( 'Skipped', Import_Page::status_label( Finding::SKIPPED ) );
+		$this->assertSame( 'Unsupported', Import_Page::status_label( Finding::UNSUPPORTED ) );
+		$this->assertSame( 'zz_unknown', Import_Page::status_label( 'zz_unknown' ) );
+
+		$this->assertSame( 'The settings are saved and the cache configuration is up to date.', Import_Page::result_label( Import_Report::RESULT_COMPILED ) );
+		$this->assertSame( 'The settings are saved; the cache configuration is rebuilt on a later request.', Import_Page::result_label( Import_Report::RESULT_DEFERRED ) );
+		$this->assertSame( 'Nothing needed to change.', Import_Page::result_label( Import_Report::RESULT_UNCHANGED ) );
+		$this->assertSame( 'The settings could not be saved.', Import_Page::result_label( Import_Report::RESULT_FAILED ) );
+		$this->assertSame( Import_Report::RESULT_DRY_RUN, Import_Page::result_label( Import_Report::RESULT_DRY_RUN ) );
+		$this->assertSame( 'zz_unknown', Import_Page::result_label( 'zz_unknown' ) );
+
+		$this->assertSame( 'Import', Import_Page::group_title( Findings::GROUP_IMPORT ) );
+		$this->assertSame( 'Hooks', Import_Page::group_title( Findings::GROUP_HOOKS ) );
+		$this->assertSame( 'Load order', Import_Page::group_title( Findings::GROUP_LOAD_ORDER ) );
+		$this->assertSame( 'Endpoints', Import_Page::group_title( Findings::GROUP_ENDPOINTS ) );
+		$this->assertSame( 'Classes', Import_Page::group_title( Findings::GROUP_CLASSES ) );
+		$this->assertSame( 'Notice', Import_Page::group_title( Findings::GROUP_NOTICE ) );
+		$this->assertSame( 'Other findings', Import_Page::group_title( 'zz_unknown' ) );
+	}
+
+	/**
+	 * A finding of any status, an unknown one included: the constructor only accepts the known ones, so the fields
+	 * are written without it.
+	 *
+	 * @param string $status  The status.
+	 * @param string $subject The subject.
+	 *
+	 * @return Finding
+	 */
+	private function finding_with_status( string $status, string $subject ): Finding {
+		$finding = ( new ReflectionClass( Finding::class ) )->newInstanceWithoutConstructor();
+		$fields  = array(
+			'status'  => $status,
+			'code'    => 'a',
+			'subject' => $subject,
+			'message' => 'm',
+		);
+		foreach ( $fields as $name => $value ) {
+			$property = new ReflectionProperty( Finding::class, $name );
+			$property->setAccessible( true );
+			$property->setValue( $finding, $value );
+		}
+
+		return $finding;
+	}
+
 	public function test_the_attention_count_ignores_the_standing_note(): void {
 		$findings = array(
 			new Finding( Finding::ADJUSTED, Importer::CODE_STRICTER_REQUESTS, Importer::PLUGIN_SUBJECT, 'm' ),

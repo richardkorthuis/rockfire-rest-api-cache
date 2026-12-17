@@ -143,7 +143,7 @@ final class Route_Tag_Map {
 	 *
 	 * @return void
 	 */
-	private function add( array &$map, \WP_Post_Type|\WP_Taxonomy $type, string $name ): void {
+	private function add( array &$map, $type, string $name ): void {
 		$tag = Tags::list_for( $name );
 		if ( null === $tag ) {
 			return;

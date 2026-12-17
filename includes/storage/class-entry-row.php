@@ -9,14 +9,36 @@
 
 namespace Rockfire\Rest_Api_Cache\Storage;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Immutable listing row of an entry (without payload and headers).
  *
+ * Its properties are private and read as `$row->route` through {@see Read_Only_Trait}; an assignment from outside
+ * throws an `\Error`.
+ *
  * @since 1.0.0
+ *
+ * @property-read int         $id          Entry id.
+ * @property-read string      $cache_key   Cache key (sha256 hex).
+ * @property-read string      $url_hash    URL hash.
+ * @property-read string      $route       Route.
+ * @property-read string      $rule_key    Rule key of the matching route rule.
+ * @property-read string      $request     Request description.
+ * @property-read string      $method      HTTP method.
+ * @property-read int         $state       1 active, 2 flushed.
+ * @property-read int         $size        Payload size in bytes.
+ * @property-read int         $hits        Hit counter.
+ * @property-read string      $created_at  Creation time (UTC, `Y-m-d H:i:s`).
+ * @property-read string      $expires_at  Expiry time (UTC).
+ * @property-read string      $last_hit_at Last hit time (UTC).
+ * @property-read string|null $flushed_at  Flush time (UTC), null when never flushed.
  */
 final class Entry_Row {
+
+	use Read_Only_Trait;
 
 	/**
 	 * State value of an active entry.
@@ -31,6 +53,104 @@ final class Entry_Row {
 	 * @var int
 	 */
 	public const STATE_FLUSHED = 2;
+
+	/**
+	 * Entry id.
+	 *
+	 * @var int
+	 */
+	private int $id;
+
+	/**
+	 * Cache key (sha256 hex).
+	 *
+	 * @var string
+	 */
+	private string $cache_key;
+
+	/**
+	 * URL hash.
+	 *
+	 * @var string
+	 */
+	private string $url_hash;
+
+	/**
+	 * Route.
+	 *
+	 * @var string
+	 */
+	private string $route;
+
+	/**
+	 * Rule key of the matching route rule.
+	 *
+	 * @var string
+	 */
+	private string $rule_key;
+
+	/**
+	 * Request description.
+	 *
+	 * @var string
+	 */
+	private string $request;
+
+	/**
+	 * HTTP method.
+	 *
+	 * @var string
+	 */
+	private string $method;
+
+	/**
+	 * 1 active, 2 flushed.
+	 *
+	 * @var int
+	 */
+	private int $state;
+
+	/**
+	 * Payload size in bytes.
+	 *
+	 * @var int
+	 */
+	private int $size;
+
+	/**
+	 * Hit counter.
+	 *
+	 * @var int
+	 */
+	private int $hits;
+
+	/**
+	 * Creation time (UTC, `Y-m-d H:i:s`).
+	 *
+	 * @var string
+	 */
+	private string $created_at;
+
+	/**
+	 * Expiry time (UTC).
+	 *
+	 * @var string
+	 */
+	private string $expires_at;
+
+	/**
+	 * Last hit time (UTC).
+	 *
+	 * @var string
+	 */
+	private string $last_hit_at;
+
+	/**
+	 * Flush time (UTC), null when never flushed.
+	 *
+	 * @var string|null
+	 */
+	private ?string $flushed_at;
 
 	/**
 	 * Constructor.
@@ -51,21 +171,35 @@ final class Entry_Row {
 	 * @param string|null $flushed_at  Flush time (UTC), null when never flushed.
 	 */
 	public function __construct(
-		public readonly int $id,
-		public readonly string $cache_key,
-		public readonly string $url_hash,
-		public readonly string $route,
-		public readonly string $rule_key,
-		public readonly string $request,
-		public readonly string $method,
-		public readonly int $state,
-		public readonly int $size,
-		public readonly int $hits,
-		public readonly string $created_at,
-		public readonly string $expires_at,
-		public readonly string $last_hit_at,
-		public readonly ?string $flushed_at
+		int $id,
+		string $cache_key,
+		string $url_hash,
+		string $route,
+		string $rule_key,
+		string $request,
+		string $method,
+		int $state,
+		int $size,
+		int $hits,
+		string $created_at,
+		string $expires_at,
+		string $last_hit_at,
+		?string $flushed_at
 	) {
+		$this->id          = $id;
+		$this->cache_key   = $cache_key;
+		$this->url_hash    = $url_hash;
+		$this->route       = $route;
+		$this->rule_key    = $rule_key;
+		$this->request     = $request;
+		$this->method      = $method;
+		$this->state       = $state;
+		$this->size        = $size;
+		$this->hits        = $hits;
+		$this->created_at  = $created_at;
+		$this->expires_at  = $expires_at;
+		$this->last_hit_at = $last_hit_at;
+		$this->flushed_at  = $flushed_at;
 	}
 
 	/**

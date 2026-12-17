@@ -51,6 +51,13 @@ class Site_Health {
 	private Status_Service $status_service;
 
 	/**
+	 * Route service; null when the custom access test is not added.
+	 *
+	 * @var Route_Service|null
+	 */
+	private ?Route_Service $route_service;
+
+	/**
 	 * Most routes listed by name in the custom access test; the rest are counted.
 	 */
 	private const MAX_LISTED_ROUTES = 10;
@@ -66,8 +73,9 @@ class Site_Health {
 	 * @param Status_Service     $status_service Status service.
 	 * @param Route_Service|null $route_service  Route service; without one the custom access test is not added.
 	 */
-	public function __construct( Status_Service $status_service, private readonly ?Route_Service $route_service = null ) {
+	public function __construct( Status_Service $status_service, ?Route_Service $route_service = null ) {
 		$this->status_service = $status_service;
+		$this->route_service  = $route_service;
 	}
 
 	/**
@@ -454,17 +462,17 @@ class Site_Health {
 	 * @return string
 	 */
 	private function mu_reason( Status $status ): string {
-		if ( Mu_Status::DISABLED === $status->mu_status ) {
+		if ( Mu_Status::DISABLED() === $status->mu_status ) {
 			return __( 'Installing the must-use file is disabled by RFRAC_DISABLE_MU_INSTALL.', 'rockfire-rest-api-cache' );
 		}
 		if ( ! $status->mu_dir_writable ) {
 			return __( 'The must-use directory is not writable.', 'rockfire-rest-api-cache' );
 		}
-		if ( Mu_Status::OUTDATED === $status->mu_status ) {
+		if ( Mu_Status::OUTDATED() === $status->mu_status ) {
 			return __( 'The must-use file is outdated.', 'rockfire-rest-api-cache' );
 		}
 		$last = $status->mu_last_result;
-		if ( is_array( $last ) && Mu_Status::CURRENT->value !== $last['status'] ) {
+		if ( is_array( $last ) && Mu_Status::CURRENT()->value !== $last['status'] ) {
 			/* translators: %s: failure code of the last install attempt. */
 			return sprintf( __( 'The last install attempt failed (%s).', 'rockfire-rest-api-cache' ), $last['code'] );
 		}

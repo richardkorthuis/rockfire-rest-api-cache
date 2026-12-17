@@ -400,7 +400,7 @@ class Admin {
 
 		// The cheap check first: the full status below counts the cache entries.
 		$mu_status = $this->status_service->mu_status();
-		if ( Mu_Status::MISSING !== $mu_status && Mu_Status::OUTDATED !== $mu_status ) {
+		if ( Mu_Status::MISSING() !== $mu_status && Mu_Status::OUTDATED() !== $mu_status ) {
 			return;
 		}
 

@@ -68,7 +68,7 @@ class Cache_Service {
 	 * @var Store_Interface|\Closure
 	 * @phpstan-var Store_Interface|\Closure(): Store_Interface
 	 */
-	private Store_Interface|\Closure $store;
+	private $store;
 
 	/**
 	 * Maintenance runner.
@@ -85,7 +85,7 @@ class Cache_Service {
 	 * @phpstan-param Store_Interface|\Closure(): Store_Interface $store
 	 * @param Maintenance              $maintenance Maintenance runner.
 	 */
-	public function __construct( Repository $repository, Store_Interface|\Closure $store, Maintenance $maintenance ) {
+	public function __construct( Repository $repository, $store, Maintenance $maintenance ) {
 		$this->repository  = $repository;
 		$this->store       = $store;
 		$this->maintenance = $maintenance;
@@ -181,7 +181,7 @@ class Cache_Service {
 	 * @return int|\WP_Error Number of entries flushed; `rfrac_use_route_flush` for a `route:` tag,
 	 *                       `rfrac_invalid_tag` for an invalid tag, no tag or more than 50 tags.
 	 */
-	public function flush_tag( string $tags ): int|\WP_Error {
+	public function flush_tag( string $tags ) {
 		$valid = $this->parse_tags( $tags );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
@@ -197,7 +197,7 @@ class Cache_Service {
 	 * @return string[]|\WP_Error The normalised tags; the same errors as {@see self::flush_tag()}.
 	 * @phpstan-return list<string>|\WP_Error
 	 */
-	public function parse_tags( string $tags ): array|\WP_Error {
+	public function parse_tags( string $tags ) {
 		$split = preg_split( '/[\s,]+/', $tags, -1, PREG_SPLIT_NO_EMPTY );
 		$raw   = false === $split ? array() : $split;
 		if ( array() === $raw ) {
@@ -237,7 +237,7 @@ class Cache_Service {
 	 * @return int|\WP_Error Number of entries flushed; `rfrac_invalid_url` for another scheme, host or
 	 *                       path, a URL that is no REST route, or one longer than {@see self::MAX_URL_LENGTH}.
 	 */
-	public function flush_url( string $url ): int|\WP_Error {
+	public function flush_url( string $url ) {
 		$url     = trim( $url );
 		$invalid = new \WP_Error( 'rfrac_invalid_url', __( 'Enter a full http(s) URL of a REST route on this site.', 'rockfire-rest-api-cache' ) );
 		if ( '' === $url || strlen( $url ) > self::MAX_URL_LENGTH ) {
@@ -272,7 +272,7 @@ class Cache_Service {
 	 *
 	 * @return int|\WP_Error Number of entries flushed; `rfrac_invalid_route` for an empty route.
 	 */
-	public function flush_route( string $route ): int|\WP_Error {
+	public function flush_route( string $route ) {
 		if ( '' === trim( $route ) ) {
 			return new \WP_Error( 'rfrac_invalid_route', __( 'Enter a route.', 'rockfire-rest-api-cache' ) );
 		}

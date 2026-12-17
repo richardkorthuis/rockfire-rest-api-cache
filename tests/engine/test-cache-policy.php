@@ -596,7 +596,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 		foreach ( $values as $value ) {
 			$this->assertMatchesRegularExpression( '/^[a-z_]+$/', $value );
 		}
-		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM, $this->evaluate( '/wp-json/wp/v2/posts?evil=<script>' )->reason );
+		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM(), $this->evaluate( '/wp-json/wp/v2/posts?evil=<script>' )->reason );
 	}
 
 	public function test_evaluate_fires_no_hooks_and_reads_no_options(): void {
@@ -961,26 +961,26 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 	}
 
 	public function test_store_returns_request_reason_for_bypass_decision(): void {
-		$this->assertSame( Bypass_Reason::METHOD, $this->verdict( array( 'decision' => Policy_Decision::bypass( Bypass_Reason::METHOD ) ) ) );
+		$this->assertSame( Bypass_Reason::METHOD(), $this->verdict( array( 'decision' => Policy_Decision::bypass( Bypass_Reason::METHOD() ) ) ) );
 	}
 
 	public function test_store_user(): void {
-		$this->assertSame( Bypass_Reason::USER, $this->verdict( array( 'user' => 1 ) ) );
+		$this->assertSame( Bypass_Reason::USER(), $this->verdict( array( 'user' => 1 ) ) );
 	}
 
 	public function test_store_status(): void {
-		$this->assertSame( Bypass_Reason::STATUS, $this->verdict( array( 'status' => 404 ) ) );
-		$this->assertSame( Bypass_Reason::STATUS, $this->verdict( array( 'status' => 201 ) ) );
+		$this->assertSame( Bypass_Reason::STATUS(), $this->verdict( array( 'status' => 404 ) ) );
+		$this->assertSame( Bypass_Reason::STATUS(), $this->verdict( array( 'status' => 201 ) ) );
 	}
 
 	public function test_store_too_large(): void {
 		$config = $this->config( null, array( 'max_payload_bytes' => 1000 ) );
 		$this->assertNull( $this->verdict( array( 'size' => 1000, 'config' => $config ) ) );
-		$this->assertSame( Bypass_Reason::TOO_LARGE, $this->verdict( array( 'size' => 1001, 'config' => $config ) ) );
+		$this->assertSame( Bypass_Reason::TOO_LARGE(), $this->verdict( array( 'size' => 1001, 'config' => $config ) ) );
 	}
 
 	public function test_store_empty_unless_filtered(): void {
-		$this->assertSame( Bypass_Reason::EMPTY, $this->verdict( array( 'empty' => true ) ) );
+		$this->assertSame( Bypass_Reason::EMPTY(), $this->verdict( array( 'empty' => true ) ) );
 
 		$seen = null;
 		$cb   = static function ( $cache, $route_key ) use ( &$seen ) {
@@ -997,35 +997,35 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 	}
 
 	public function test_store_set_cookie(): void {
-		$this->assertSame( Bypass_Reason::SET_COOKIE, $this->verdict( array( 'headers' => array( 'Set-Cookie' => 'a=b' ) ) ) );
-		$this->assertSame( Bypass_Reason::SET_COOKIE, $this->verdict( array( 'headers' => array( 'set-cookie' => array( 'a=b', 'c=d' ) ) ) ) );
-		$this->assertSame( Bypass_Reason::SET_COOKIE, $this->verdict( array( 'headers' => array( 'X-Foo: 1', 'Set-Cookie: a=b' ) ) ) );
+		$this->assertSame( Bypass_Reason::SET_COOKIE(), $this->verdict( array( 'headers' => array( 'Set-Cookie' => 'a=b' ) ) ) );
+		$this->assertSame( Bypass_Reason::SET_COOKIE(), $this->verdict( array( 'headers' => array( 'set-cookie' => array( 'a=b', 'c=d' ) ) ) ) );
+		$this->assertSame( Bypass_Reason::SET_COOKIE(), $this->verdict( array( 'headers' => array( 'X-Foo: 1', 'Set-Cookie: a=b' ) ) ) );
 	}
 
 	public function test_store_private(): void {
-		$this->assertSame( Bypass_Reason::PRIVATE, $this->verdict( array( 'headers' => array( 'Cache-Control' => 'private, max-age=0' ) ) ) );
-		$this->assertSame( Bypass_Reason::PRIVATE, $this->verdict( array( 'headers' => array( 'cache-control' => 'No-Store' ) ) ) );
-		$this->assertSame( Bypass_Reason::PRIVATE, $this->verdict( array( 'headers' => array( 'Cache-Control: no-cache, no-store, must-revalidate' ) ) ) );
-		$this->assertSame( Bypass_Reason::PRIVATE, $this->verdict( array( 'headers' => array( 'Cache-Control: no-cache, must-revalidate, max-age=0' ) ) ) );
-		$this->assertSame( Bypass_Reason::PRIVATE, $this->verdict( array( 'headers' => array( 'Cache-Control' => 'public, max-age=0' ) ) ) );
+		$this->assertSame( Bypass_Reason::PRIVATE(), $this->verdict( array( 'headers' => array( 'Cache-Control' => 'private, max-age=0' ) ) ) );
+		$this->assertSame( Bypass_Reason::PRIVATE(), $this->verdict( array( 'headers' => array( 'cache-control' => 'No-Store' ) ) ) );
+		$this->assertSame( Bypass_Reason::PRIVATE(), $this->verdict( array( 'headers' => array( 'Cache-Control: no-cache, no-store, must-revalidate' ) ) ) );
+		$this->assertSame( Bypass_Reason::PRIVATE(), $this->verdict( array( 'headers' => array( 'Cache-Control: no-cache, must-revalidate, max-age=0' ) ) ) );
+		$this->assertSame( Bypass_Reason::PRIVATE(), $this->verdict( array( 'headers' => array( 'Cache-Control' => 'public, max-age=0' ) ) ) );
 		$this->assertNull( $this->verdict( array( 'headers' => array( 'Cache-Control' => 'public, max-age=60' ) ) ) );
 		$this->assertNull( $this->verdict( array( 'headers' => array( 'Cache-Control' => 'public, max-age=600' ) ) ) );
 	}
 
 	public function test_store_too_many_tags(): void {
 		$this->assertNull( $this->verdict( array( 'tags' => 5000 ) ) );
-		$this->assertSame( Bypass_Reason::TOO_MANY_TAGS, $this->verdict( array( 'tags' => 5001 ) ) );
+		$this->assertSame( Bypass_Reason::TOO_MANY_TAGS(), $this->verdict( array( 'tags' => 5001 ) ) );
 	}
 
 	public function test_store_entry_ceiling(): void {
 		$config = $this->config( null, array( 'max_entries' => 10000 ) );
 		$this->assertNull( $this->verdict( array( 'entries' => 14999, 'config' => $config ) ) );
-		$this->assertSame( Bypass_Reason::ENTRY_CEILING, $this->verdict( array( 'entries' => 15000, 'config' => $config ) ) );
+		$this->assertSame( Bypass_Reason::ENTRY_CEILING(), $this->verdict( array( 'entries' => 15000, 'config' => $config ) ) );
 
 		// The ceiling rounds up: 1.5 × 101 is 151.5, so 151 entries still fit.
 		$config = $this->config( null, array( 'max_entries' => 101 ) );
 		$this->assertNull( $this->verdict( array( 'entries' => 151, 'config' => $config ) ) );
-		$this->assertSame( Bypass_Reason::ENTRY_CEILING, $this->verdict( array( 'entries' => 152, 'config' => $config ) ) );
+		$this->assertSame( Bypass_Reason::ENTRY_CEILING(), $this->verdict( array( 'entries' => 152, 'config' => $config ) ) );
 	}
 
 	public function test_entry_ceiling_helpers(): void {
@@ -1043,7 +1043,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 
 	public function test_store_first_failure_wins(): void {
 		$this->assertSame(
-			Bypass_Reason::USER,
+			Bypass_Reason::USER(),
 			$this->verdict(
 				array(
 					'user'    => 1,
@@ -1055,7 +1055,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 	}
 
 	public function test_bypass_decision_shape(): void {
-		$decision = Policy_Decision::bypass( Bypass_Reason::DENIED_ROUTE );
+		$decision = Policy_Decision::bypass( Bypass_Reason::DENIED_ROUTE() );
 		$this->assertFalse( $decision->cacheable );
 		$this->assertNull( $decision->rule );
 		$this->assertSame( array(), $decision->key_params );
@@ -1063,7 +1063,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 
 		$rule = Compiled_Route::from_array( $this->route( '/x' ) );
 		$this->assertNotNull( $rule );
-		$this->assertSame( $rule, Policy_Decision::bypass( Bypass_Reason::BYPASS_PARAM, $rule )->rule );
+		$this->assertSame( $rule, Policy_Decision::bypass( Bypass_Reason::BYPASS_PARAM(), $rule )->rule );
 	}
 
 	/**
@@ -1118,6 +1118,7 @@ class Test_Cache_Policy extends Rfrac_Policy_Test_Case {
 		$this->assertNotNull( $last );
 		$this->assertSame( 'policy', $last['context'] );
 		$this->assertStringContainsString( '/(a+)+', $last['message'] );
+		$this->assertStringContainsString( 'Backtrack limit exhausted', $last['message'] );
 	}
 
 	public function test_a_regex_failure_is_recorded_once_per_request(): void {

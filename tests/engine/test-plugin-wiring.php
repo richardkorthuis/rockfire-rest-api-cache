@@ -191,7 +191,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 			function ( string $line ): void {
 				$this->headers[] = $line;
 			},
-			static function () use ( &$terminated ): never {
+			static function () use ( &$terminated ): void {
 				$terminated = true;
 				throw new Rfrac_Test_Exit( 'exit' );
 			},
@@ -239,7 +239,9 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 	 */
 	private function begin_next_request(): void {
 		Request_State::reset();
-		( new ReflectionProperty( Capture::class, 'handled' ) )->setValue( $this->plugin->capture(), false );
+		$handled = new ReflectionProperty( Capture::class, 'handled' );
+		$handled->setAccessible( true );
+		$handled->setValue( $this->plugin->capture(), false );
 	}
 
 	/**
@@ -337,27 +339,42 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 	}
 
 	public function test_hit_filters_are_none_by_default_and_resolved_once_per_container(): void {
-		$plugin   = new Plugin();
+		$plugin = new Plugin();
+
 		$resolved = new ReflectionProperty( Plugin::class, 'hit_filters_resolved' );
+		$resolved->setAccessible( true );
+		$lookup_filters = new ReflectionProperty( Lookup::class, 'filters' );
+		$lookup_filters->setAccessible( true );
+		$capture_filters = new ReflectionProperty( Capture::class, 'filters' );
+		$capture_filters->setAccessible( true );
 
 		$this->assertNull( Lookup::hit_filters() );
 		$this->assertFalse( $resolved->getValue( $plugin ), 'Nothing is resolved before it is needed.' );
 		$this->assertNull( $plugin->hit_filters() );
 		$this->assertTrue( $resolved->getValue( $plugin ), 'A null answer is remembered too.' );
 		$this->assertNull( $plugin->hit_filters() );
-		$this->assertNull( ( new ReflectionProperty( Lookup::class, 'filters' ) )->getValue( $plugin->lookup() ) );
-		$this->assertNull( ( new ReflectionProperty( Capture::class, 'filters' ) )->getValue( $plugin->capture() ) );
+		$this->assertNull( $lookup_filters->getValue( $plugin->lookup() ) );
+		$this->assertNull( $capture_filters->getValue( $plugin->capture() ) );
 	}
 
 	public function test_the_container_hands_its_hit_filter_set_to_the_lookup_and_the_capture(): void {
 		$fake   = new Rfrac_Fake_Hit_Filters();
 		$plugin = new Plugin();
-		( new ReflectionProperty( Plugin::class, 'hit_filters' ) )->setValue( $plugin, $fake );
-		( new ReflectionProperty( Plugin::class, 'hit_filters_resolved' ) )->setValue( $plugin, true );
+
+		$filters = new ReflectionProperty( Plugin::class, 'hit_filters' );
+		$filters->setAccessible( true );
+		$filters->setValue( $plugin, $fake );
+		$resolved = new ReflectionProperty( Plugin::class, 'hit_filters_resolved' );
+		$resolved->setAccessible( true );
+		$resolved->setValue( $plugin, true );
+		$lookup_filters = new ReflectionProperty( Lookup::class, 'filters' );
+		$lookup_filters->setAccessible( true );
+		$capture_filters = new ReflectionProperty( Capture::class, 'filters' );
+		$capture_filters->setAccessible( true );
 
 		$this->assertSame( $fake, $plugin->hit_filters() );
-		$this->assertSame( $fake, ( new ReflectionProperty( Lookup::class, 'filters' ) )->getValue( $plugin->lookup() ) );
-		$this->assertSame( $fake, ( new ReflectionProperty( Capture::class, 'filters' ) )->getValue( $plugin->capture() ) );
+		$this->assertSame( $fake, $lookup_filters->getValue( $plugin->lookup() ) );
+		$this->assertSame( $fake, $capture_filters->getValue( $plugin->capture() ) );
 	}
 
 	public function test_mu_installer_targets_the_template_of_this_plugin(): void {
@@ -390,7 +407,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertCacheable( $this->plugin->policy()->evaluate( $context, $this->config() ) );
 
 		$this->block_by_coexistence();
-		$this->assertBypass( Bypass_Reason::COEXISTENCE->value, ( new Plugin() )->policy()->evaluate( $context, $this->config() ) );
+		$this->assertBypass( Bypass_Reason::COEXISTENCE()->value, ( new Plugin() )->policy()->evaluate( $context, $this->config() ) );
 	}
 
 	public function test_store_follows_the_compiled_store_mode_and_falls_back_to_the_settings(): void {
@@ -776,7 +793,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertSame( array(), $errors );
 		$this->assertInstanceOf( Spy_REST_Server::class, $server );
 		$this->assertSame( 'BYPASS', $server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
 
 		// Request 2: the lookup finds the compiled configuration, so the response is stored.
@@ -916,7 +933,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 			$config = Compiled_Config::load();
 			$this->assertFalse( $config->pending_discovery(), 'Recompiled on rest_api_init.' );
 			$this->assertSame( 'BYPASS', $server->sent_headers['X-Rfrac-Cache'] ?? null );
-			$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+			$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 			$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No lookup recorded a flush epoch, so nothing is stored.' );
 			$this->assertTrue( Request_State::outdated_snapshot(), 'The lookup ran on the pending snapshot.' );
 			$this->assertTrue( Request_State::outdated_snapshot_rebuilt(), 'The recompile of the request rebuilt it.' );
@@ -975,7 +992,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( Request_State::outdated_snapshot(), 'No lookup saw the pending snapshot.' );
 		$this->assertFalse( Request_State::outdated_snapshot_rebuilt() );
 		$this->assertSame( 'BYPASS', $server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null, 'The upgrade request is a refusal worth reporting.' );
 	}
@@ -1009,7 +1026,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		Request_State::record_outdated_snapshot();
 		Request_State::record_lookup(
 			Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() ),
-			Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED ),
+			Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED() ),
 			null,
 			null
 		);
@@ -1027,7 +1044,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertNotNull( $stored );
 		$this->assertTrue( $stored->pending_discovery() || '' === $stored->fingerprint(), 'Precondition: the rebuilt snapshot was not stored.' );
 		$this->assertFalse( Request_State::outdated_snapshot_rebuilt(), 'A rebuild that was not stored exempts nothing.' );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'Precondition: Capture refused the request for lack of a flush epoch.' );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null, 'Precondition: Capture refused the request for lack of a flush epoch.' );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null, 'Every request of a site that never stores the rebuilt snapshot is a refusal worth reporting.' );
 		$this->assertSame( '/wp/v2/posts', get_option( Failure_Recorder::OPTION )['subject'] ?? null, 'Recorded for the route of the request.' );
@@ -1049,7 +1066,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( Request_State::outdated_snapshot(), 'The snapshot was neither pending nor stale.' );
 		$this->assertFalse( Request_State::outdated_snapshot_rebuilt() );
 		$this->assertSame( 'BYPASS', $server->sent_headers['X-Rfrac-Cache'] ?? null );
-		$this->assertSame( Bypass_Reason::NO_LOOKUP->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
+		$this->assertSame( Bypass_Reason::NO_LOOKUP()->value, $server->sent_headers['X-Rfrac-Cache-Reason'] ?? null );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
 		$this->assertSame( 'capture', Failure_Recorder::last()['context'] ?? null );
 	}
@@ -1114,7 +1131,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( $terminated );
 		$this->assertSame( '', $this->output );
 		$this->assertSame( array(), $this->headers );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	public function test_fallback_server_does_nothing_after_the_early_server_booted(): void {
@@ -1376,7 +1393,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		$server = $this->new_rest_server();
 		delete_option( Names::OPTION_SETTINGS );
 		$this->simulate( '/wp-json/wc/store/v1/products' );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		$seen = array();
 		add_filter(
 			Hooks::PARTIAL_SERVER,
@@ -1571,7 +1588,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		);
 
 		$this->simulate( '/wp-json/wc/store/v1/products' );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		$server = new WP_REST_Server();
 		$this->fire( 'rest_api_init', $server );
 
@@ -1623,13 +1640,13 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		add_filter( Hooks::ALLOW_SKIP_CACHE, '__return_true' );
 
 		$this->simulate( '/wp-json/wp/v2/posts', array( 'REQUEST_METHOD' => 'POST' ) );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::METHOD ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::METHOD() ), null );
 		$this->fire( 'rest_api_init', $server );
 		$this->assertFalse( Compiled_Config::load()->allow_skip_cache(), 'No periodic check on a POST.' );
 
 		Request_State::reset();
 		$this->simulate( '/wp-json/wp/v2/posts', array( 'REQUEST_METHOD' => 'GET' ) );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		$this->fire( 'rest_api_init', $server );
 		$this->assertTrue( Compiled_Config::load()->allow_skip_cache(), 'The periodic check of an anonymous GET picks up the filter change.' );
 	}
@@ -1659,7 +1676,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		unset( $_SERVER['HTTP_X_WP_NONCE'], $_SERVER['HTTP_AUTHORIZATION'], $_SERVER['PHP_AUTH_USER'] );
 		Request_State::reset();
 		$this->simulate( '/wp-json/wp/v2/posts', $request );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), \Rockfire\Rest_Api_Cache\Request\Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		$this->fire( 'rest_api_init', $server );
 
 		return Compiled_Config::load()->allow_skip_cache();
@@ -1855,15 +1872,15 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 			$this->fire( Hooks::ADMIN_PAGE_LOAD, 'rfrac-tools' );
 		};
 		try {
-			$this->assertSame( Mu_Status::MISSING, $installer->status() );
+			$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 			$open_screens();
-			$this->assertSame( Mu_Status::MISSING, $installer->status() );
+			$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 			$this->assertFileDoesNotExist( $target, 'A missing file stays missing.' );
 
 			$old = $this->write_outdated_template_copy();
-			$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+			$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 			$open_screens();
-			$this->assertSame( Mu_Status::OUTDATED, $installer->status() );
+			$this->assertSame( Mu_Status::OUTDATED(), $installer->status() );
 			$this->assertSame( $old, file_get_contents( $target ), 'An outdated file is not rewritten.' );
 		} finally {
 			if ( file_exists( $target ) ) {
@@ -1901,16 +1918,16 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 		try {
 			if ( is_multisite() ) {
 				$this->fire( Hooks::ACTIVATED );
-				$this->assertSame( Mu_Status::MISSING, $installer->status(), 'User 0 leaves the file.' );
+				$this->assertSame( Mu_Status::MISSING(), $installer->status(), 'User 0 leaves the file.' );
 
 				wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 				$this->fire( Hooks::ACTIVATED );
-				$this->assertSame( Mu_Status::MISSING, $installer->status(), 'A site administrator leaves the file.' );
+				$this->assertSame( Mu_Status::MISSING(), $installer->status(), 'A site administrator leaves the file.' );
 
 				grant_super_admin( get_current_user_id() );
 			}
 			$this->fire( Hooks::ACTIVATED );
-			$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+			$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 		} finally {
 			if ( file_exists( $target ) ) {
 				unlink( $target );
@@ -1948,7 +1965,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 			$this->assertSame( $old, file_get_contents( $target ) );
 
 			$this->fire( 'upgrader_process_complete', null, $own );
-			$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+			$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 
 			// Single and automatic updates pass `plugin` instead of `plugins`.
 			$this->write_outdated_template_copy();
@@ -1961,7 +1978,7 @@ class Test_Plugin_Wiring extends Rfrac_Serving_Test_Case {
 					'plugin' => $this->plugin->basename(),
 				)
 			);
-			$this->assertSame( Mu_Status::CURRENT, $installer->status() );
+			$this->assertSame( Mu_Status::CURRENT(), $installer->status() );
 
 			// An outdated file that is not built from the template is left alone.
 			file_put_contents( $target, "<?php // legacy loader\n" );

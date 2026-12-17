@@ -173,21 +173,21 @@ final class Mu_Installer {
 	 */
 	public function status(): Mu_Status {
 		if ( Config::instance()->mu_install_disabled() ) {
-			return Mu_Status::DISABLED;
+			return Mu_Status::DISABLED();
 		}
 
 		$target = $this->target_path();
 		clearstatcache( true, $target );
 		if ( ! is_file( $target ) ) {
-			return Mu_Status::MISSING;
+			return Mu_Status::MISSING();
 		}
 
 		$desired = $this->desired_content();
 		if ( null !== $desired && md5( $desired ) === md5_file( $target ) ) {
-			return Mu_Status::CURRENT;
+			return Mu_Status::CURRENT();
 		}
 
-		return Mu_Status::OUTDATED;
+		return Mu_Status::OUTDATED();
 	}
 
 	/**
@@ -196,7 +196,7 @@ final class Mu_Installer {
 	 * @return string `early` or `fallback`.
 	 */
 	public function mode(): string {
-		return Mu_Status::CURRENT === $this->status() ? 'early' : 'fallback';
+		return Mu_Status::CURRENT() === $this->status() ? 'early' : 'fallback';
 	}
 
 	/**
@@ -332,7 +332,7 @@ final class Mu_Installer {
 	 */
 	public function ensure_installed(): Mu_Status {
 		$status = $this->install();
-		if ( Mu_Status::OUTDATED !== $status || $this->is_template_file() ) {
+		if ( Mu_Status::OUTDATED() !== $status || $this->is_template_file() ) {
 			return $status;
 		}
 		$this->remove( true );
@@ -432,7 +432,7 @@ final class Mu_Installer {
 			return;
 		}
 
-		if ( Mu_Status::OUTDATED === $this->status() && $this->is_template_file() ) {
+		if ( Mu_Status::OUTDATED() === $this->status() && $this->is_template_file() ) {
 			$this->install();
 		}
 	}

@@ -32,7 +32,7 @@ class Test_Oembed_Tagger extends Rfrac_Test_Case {
 	 *
 	 * @return WP_REST_Request
 	 */
-	private function request( string $route, mixed $url ): WP_REST_Request {
+	private function request( string $route, $url ): WP_REST_Request {
 		$request = new WP_REST_Request( 'GET', $route );
 		if ( null !== $url ) {
 			$request->set_param( 'url', $url );

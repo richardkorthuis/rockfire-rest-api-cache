@@ -45,7 +45,7 @@ class Test_Limits extends Rfrac_E2e_Test_Case {
 			$this->assertNotNull( $h->miss( '/wp/v2/posts' ), 'An unknown parameter is never a hit.' );
 		}
 
-		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM(), Request_State::decision()->reason );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'No row for 100 distinct unknown parameters.' );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count_tags() );
 		$this->assertNoFailures();
@@ -111,7 +111,7 @@ class Test_Limits extends Rfrac_E2e_Test_Case {
 		$this->configure( array( 'allow_skip_cache' => true ) );
 		$h->request( '/wp-json/wp/v2/posts?skip_cache=1' );
 		$this->assertFalse( $h->lookup(), 'The opt-in honours skip_cache.' );
-		$this->assertSame( Bypass_Reason::SKIP_CACHE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::SKIP_CACHE(), Request_State::decision()->reason );
 	}
 
 	/**
@@ -245,7 +245,7 @@ class Test_Limits extends Rfrac_E2e_Test_Case {
 
 		$this->assertSame( 'GET', $context->method );
 		$this->assertFalse( $context->is_rest );
-		$this->assertSame( Bypass_Reason::NOT_REST, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::NOT_REST(), Request_State::decision()->reason );
 		$this->assertNoFailures();
 	}
 }

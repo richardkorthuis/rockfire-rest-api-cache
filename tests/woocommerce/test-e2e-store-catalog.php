@@ -283,7 +283,7 @@ class Test_E2e_Store_Catalog extends Rfrac_Wc_E2e_Test_Case {
 
 		$this->visit( $h, self::CART );
 		$this->assertFalse( $h->lookup(), 'The cart is never served from the cache.' );
-		$this->assertSame( Bypass_Reason::DENIED_ROUTE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::DENIED_ROUTE(), Request_State::decision()->reason );
 
 		// The cart route loads the cart through WooCommerce's own init, which ran once for this process; the state
 		// reset of the test case dropped it, so a shopper's request loads it again.
@@ -291,7 +291,7 @@ class Test_E2e_Store_Catalog extends Rfrac_Wc_E2e_Test_Case {
 		$this->assertNotNull( $h->serve( self::CART ) );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$this->assertSame( Bypass_Reason::DENIED_ROUTE->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+			$this->assertSame( Bypass_Reason::DENIED_ROUTE()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		}
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'Nothing is stored.' );
 		$this->assertNoFailures();

@@ -396,7 +396,7 @@ class Test_Flush_Epoch extends Rfrac_Test_Case {
 
 	public function test_request_state_hands_the_epoch_off_and_forgets_it(): void {
 		$context  = Request_Context::from_globals( 'wp-json' );
-		$decision = Policy_Decision::bypass( Bypass_Reason::ERROR );
+		$decision = Policy_Decision::bypass( Bypass_Reason::ERROR() );
 
 		$this->assertNull( Request_State::flush_epoch() );
 

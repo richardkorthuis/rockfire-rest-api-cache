@@ -67,7 +67,7 @@ class Test_Response_Writer extends Rfrac_Test_Case {
 			function ( string $line, bool $replace = true ): void {
 				$this->headers[] = $line;
 			},
-			function (): never {
+			function (): void {
 				$this->terminated = true;
 				throw new RuntimeException( 'terminated' );
 			},
@@ -361,7 +361,7 @@ class Test_Response_Writer extends Rfrac_Test_Case {
 					throw new RuntimeException( 'header failed' );
 				}
 			},
-			static function () use ( &$terminated ): never {
+			static function () use ( &$terminated ): void {
 				$terminated = true;
 				throw new Rfrac_Test_Exit( 'exit' );
 			},
@@ -393,7 +393,7 @@ class Test_Response_Writer extends Rfrac_Test_Case {
 		$cfg = Compiled_Config::from_array( array_merge( Compiled_Config::defaults(), array( 'replay_headers' => array( 'x-wp-total' ) ) ) );
 
 		set_error_handler(
-			static function ( int $errno, string $errstr ): never {
+			static function ( int $errno, string $errstr ): void {
 				throw new ErrorException( $errstr, 0, $errno );
 			}
 		);
@@ -408,13 +408,13 @@ class Test_Response_Writer extends Rfrac_Test_Case {
 	}
 
 	public function test_bypass_headers(): void {
-		$this->assertSame( array( 'X-Rfrac-Cache' => 'BYPASS' ), Response_Writer::bypass_headers( Bypass_Reason::CREDENTIALS, false ) );
+		$this->assertSame( array( 'X-Rfrac-Cache' => 'BYPASS' ), Response_Writer::bypass_headers( Bypass_Reason::CREDENTIALS(), false ) );
 		$this->assertSame(
 			array(
 				'X-Rfrac-Cache'        => 'BYPASS',
 				'X-Rfrac-Cache-Reason' => 'credentials',
 			),
-			Response_Writer::bypass_headers( Bypass_Reason::CREDENTIALS, true )
+			Response_Writer::bypass_headers( Bypass_Reason::CREDENTIALS(), true )
 		);
 	}
 }

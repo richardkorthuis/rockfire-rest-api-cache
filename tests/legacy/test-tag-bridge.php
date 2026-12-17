@@ -78,12 +78,17 @@ class Test_Tag_Bridge extends Rfrac_E2e_Test_Case {
 	 * @return void
 	 */
 	public function register_bridge_routes(): void {
-		$plugin = null !== $this->h ? ( new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' ) )->getValue( $this->h ) : null;
+		$plugin = null;
+		if ( null !== $this->h ) {
+			$property = new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' );
+			$property->setAccessible( true );
+			$plugin = $property->getValue( $this->h );
+		}
 		if ( $plugin instanceof Plugin ) {
 			Api::register( new Api( $plugin->invalidator(), $plugin->tag_provider() ) );
 		}
 
-		$route = static function ( string $path, mixed $data ): void {
+		$route = static function ( string $path, $data ): void {
 			register_rest_route(
 				'tst/v1',
 				$path,
@@ -699,7 +704,7 @@ class Test_Tag_Bridge extends Rfrac_E2e_Test_Case {
 		$bridge->after_callbacks( new WP_REST_Response( array( 'id' => 7 ) ), array(), new WP_REST_Request( 'GET', '/tst/v1/item' ) );
 
 		$this->assertNull( $collector->collect( new WP_REST_Request( 'GET', '/tst/v1/item' ), array() ), 'The tags are incomplete: nothing is stored.' );
-		$this->assertSame( Bypass_Reason::ERROR, $collector->refusal() );
+		$this->assertSame( Bypass_Reason::ERROR(), $collector->refusal() );
 	}
 
 	public function test_callbacks_that_return_leave_the_collection_complete_and_no_marker_hooked(): void {
@@ -734,7 +739,7 @@ class Test_Tag_Bridge extends Rfrac_E2e_Test_Case {
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'A response is never stored without its tags.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$this->assertSame( Bypass_Reason::ERROR->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+			$this->assertSame( Bypass_Reason::ERROR()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		}
 		$last = Failure_Recorder::last();
 		$this->assertNotNull( $last );
@@ -779,7 +784,7 @@ class Test_Tag_Bridge extends Rfrac_E2e_Test_Case {
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'A response is never stored without its tags.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			$this->assertSame( Bypass_Reason::ERROR->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+			$this->assertSame( Bypass_Reason::ERROR()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		}
 		$last = Failure_Recorder::last();
 		$this->assertNotNull( $last );

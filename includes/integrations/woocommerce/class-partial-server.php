@@ -70,7 +70,7 @@ final class Partial_Server {
 	 *
 	 * @return bool
 	 */
-	public static function filter( mixed $partial, mixed $server, mixed $route ): bool {
+	public static function filter( $partial, $server, $route ): bool {
 		if ( true === $partial ) {
 			return true;
 		}

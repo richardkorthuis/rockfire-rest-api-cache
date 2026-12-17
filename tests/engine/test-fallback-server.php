@@ -110,7 +110,7 @@ class Test_Fallback_Server extends Rfrac_Serving_Test_Case {
 
 	public function test_does_nothing_when_a_lookup_is_already_done(): void {
 		$this->prime();
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::METHOD ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::METHOD() ), null );
 
 		$this->assertFalse( $this->serve() );
 		$this->assertSame( '', $this->output );
@@ -123,7 +123,7 @@ class Test_Fallback_Server extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( $this->serve() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	public function test_coexistence_guard_blocks_the_hit(): void {
@@ -132,7 +132,7 @@ class Test_Fallback_Server extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( $this->serve( $this->fallback( true ) ) );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::COEXISTENCE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::COEXISTENCE(), Request_State::decision()->reason );
 	}
 
 	public function test_wrong_schema_or_missing_config_does_nothing(): void {

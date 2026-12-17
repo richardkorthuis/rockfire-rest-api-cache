@@ -27,7 +27,7 @@ headless front ends, apps and decoupled sites get fast responses without stale d
 ## Requirements
 
 - WordPress 6.6 or later
-- PHP 8.1 or later
+- PHP 7.4 or later
 
 ## Development
 

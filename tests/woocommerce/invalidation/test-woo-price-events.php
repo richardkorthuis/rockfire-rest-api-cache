@@ -397,7 +397,12 @@ class Test_Woo_Price_Events extends Rfrac_Test_Case {
 		);
 		add_filter(
 			Hooks::INVALIDATION_TAGS,
-			static function (): never {
+			/**
+			 * A listener that always fails.
+			 *
+			 * @return never
+			 */
+			static function (): void {
 				throw new RuntimeException( 'listener failed' );
 			}
 		);

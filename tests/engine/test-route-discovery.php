@@ -188,7 +188,7 @@ class Test_Route_Discovery extends Rfrac_Test_Case {
 	 *
 	 * @param mixed $callback Permission callback.
 	 */
-	public function test_an_absent_empty_or_return_true_permission_callback_is_public( mixed $callback ): void {
+	public function test_an_absent_empty_or_return_true_permission_callback_is_public( $callback ): void {
 		$this->assertSame( Route_Discovery::ACCESS_PUBLIC, Route_Discovery::access_kind( $callback ) );
 	}
 
@@ -243,7 +243,7 @@ class Test_Route_Discovery extends Rfrac_Test_Case {
 	 *
 	 * @param mixed $callback Permission callback.
 	 */
-	public function test_any_other_permission_callback_is_custom( mixed $callback ): void {
+	public function test_any_other_permission_callback_is_custom( $callback ): void {
 		$this->assertSame( Route_Discovery::ACCESS_CUSTOM, Route_Discovery::access_kind( $callback ) );
 	}
 

@@ -239,7 +239,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_product_saved( mixed $id, mixed $product = null ): void {
+	public function on_product_saved( $id, $product = null ): void {
 		try {
 			$id = self::id_of( $id );
 			$this->handle( array( $id ), self::EVENT_PRODUCT_SAVED, $product, ! $this->take_stock_only( $id ) );
@@ -256,7 +256,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_variation_saved( mixed $id, mixed $product = null ): void {
+	public function on_variation_saved( $id, $product = null ): void {
 		try {
 			$id         = self::id_of( $id );
 			$stock_only = $this->take_stock_only( $id );
@@ -277,7 +277,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_variation_trashed( mixed $id ): void {
+	public function on_variation_trashed( $id ): void {
 		$this->handle( array( self::id_of( $id ) ), self::EVENT_VARIATION_TRASHED );
 	}
 
@@ -289,7 +289,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_deleted_post( mixed $post_id, mixed $post = null ): void {
+	public function on_deleted_post( $post_id, $post = null ): void {
 		$is_variation = $post instanceof \WP_Post && 'product_variation' === $post->post_type;
 		$this->handle( $is_variation ? array( self::id_of( $post_id ) ) : array(), self::EVENT_VARIATION_DELETED, $post );
 	}
@@ -303,7 +303,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_before_stock_set( mixed $product ): void {
+	public function on_before_stock_set( $product ): void {
 		try {
 			$this->mark_stock_only( self::id_of( $product ) );
 		} catch ( \Throwable $error ) {
@@ -320,7 +320,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_stock_set( mixed $product ): void {
+	public function on_stock_set( $product ): void {
 		try {
 			$id = self::id_of( $product );
 			$this->take_stock_only( $id );
@@ -339,7 +339,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_stock_status_set( mixed $id, mixed $status = null, mixed $product = null ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- Hook signature.
+	public function on_stock_status_set( $id, $status = null, $product = null ): void {
 		$this->handle( array( self::id_of( $id ) ), self::EVENT_STOCK_STATUS_CHANGED, $product );
 	}
 
@@ -352,7 +352,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_stock_updated( mixed $id ): void {
+	public function on_stock_updated( $id ): void {
 		$this->handle( array( self::id_of( $id ) ), self::EVENT_STOCK_CHANGED, null, false );
 	}
 
@@ -363,7 +363,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_visibility_set( mixed $id ): void {
+	public function on_visibility_set( $id ): void {
 		$this->handle( array( self::id_of( $id ) ), self::EVENT_VISIBILITY_CHANGED );
 	}
 
@@ -377,7 +377,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_price_updated( mixed $id ): void {
+	public function on_price_updated( $id ): void {
 		try {
 			$id = self::id_of( $id );
 			$this->handle( array( $id ), self::EVENT_PRICE_UPDATED, null, ! $this->is_stock_only( $id ) );
@@ -397,7 +397,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_sales_count_updated( mixed $id ): void {
+	public function on_sales_count_updated( $id ): void {
 		try {
 			$id = self::id_of( $id );
 			if ( $id < 1 ) {
@@ -421,7 +421,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_products_reordered( mixed $id ): void {
+	public function on_products_reordered( $id ): void {
 		try {
 			$id = self::id_of( $id );
 			if ( $id < 1 ) {
@@ -440,7 +440,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_sale_started( mixed $ids ): void {
+	public function on_sale_started( $ids ): void {
 		$this->handle( self::ids_of( $ids ), self::EVENT_SALE_STARTED );
 	}
 
@@ -451,7 +451,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	public function on_sale_ended( mixed $ids ): void {
+	public function on_sale_ended( $ids ): void {
 		$this->handle( self::ids_of( $ids ), self::EVENT_SALE_ENDED );
 	}
 
@@ -465,7 +465,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	private function handle( array $ids, string $event, mixed $subject = null, bool $with_list = true ): void {
+	private function handle( array $ids, string $event, $subject = null, bool $with_list = true ): void {
 		try {
 			$this->queue_products( array_values( array_unique( array_filter( $ids, static fn( int $id ): bool => $id > 0 ) ) ), $event, $subject, $with_list );
 		} catch ( \Throwable $error ) {
@@ -528,7 +528,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return void
 	 */
-	private function queue_products( array $ids, string $event, mixed $subject, bool $with_list = true ): void {
+	private function queue_products( array $ids, string $event, $subject, bool $with_list = true ): void {
 		if ( array() === $ids ) {
 			return;
 		}
@@ -590,7 +590,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return int
 	 */
-	private static function parent_of( int $id, mixed $subject ): int {
+	private static function parent_of( int $id, $subject ): int {
 		if ( $subject instanceof \WC_Product && $subject->get_id() === $id ) {
 			return $subject->get_parent_id();
 		}
@@ -607,7 +607,7 @@ final class Woo_Product_Events {
 	 *
 	 * @return int 0 when it is none of them.
 	 */
-	private static function id_of( mixed $value ): int {
+	private static function id_of( $value ): int {
 		if ( $value instanceof \WC_Product ) {
 			return $value->get_id();
 		}
@@ -624,10 +624,10 @@ final class Woo_Product_Events {
 	 *
 	 * @return array<int,int>
 	 */
-	private static function ids_of( mixed $value ): array {
+	private static function ids_of( $value ): array {
 		if ( ! is_array( $value ) ) {
 			return array( self::id_of( $value ) );
 		}
-		return array_map( static fn( mixed $id ): int => self::id_of( $id ), array_values( $value ) );
+		return array_map( static fn( $id ): int => self::id_of( $id ), array_values( $value ) );
 	}
 }

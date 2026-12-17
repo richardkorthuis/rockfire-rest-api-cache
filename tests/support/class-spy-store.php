@@ -62,7 +62,7 @@ final class Rfrac_Spy_Store implements Store_Interface {
 	 *
 	 * @return int
 	 */
-	private function record( string $method, mixed $argument ): int {
+	private function record( string $method, $argument ): int {
 		if ( null !== $this->before_flush ) {
 			( $this->before_flush )( $method, $argument );
 		}

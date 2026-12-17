@@ -188,7 +188,7 @@ final class Module {
 			$args     = $entry[3] ?? null;
 			$bound    = $entry[4] ?? array();
 			if ( ! is_string( $hook ) || ! is_string( $method ) || ! is_int( $priority ) || ! is_int( $args ) || ! is_array( $bound ) || ! array_is_list( $bound ) ) {
-				throw new \InvalidArgumentException( sprintf( '%s::hooks() must return a list of [ hook, method, priority, accepted args, bound args? ] entries.', $component::class ) );
+				throw new \InvalidArgumentException( sprintf( '%s::hooks() must return a list of [ hook, method, priority, accepted args, bound args? ] entries.', esc_html( get_class( $component ) ) ) );
 			}
 			$entries[] = array( $hook, $method, $priority, $args, $bound );
 		}

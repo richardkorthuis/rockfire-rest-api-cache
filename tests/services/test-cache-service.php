@@ -110,13 +110,13 @@ class Test_Cache_Service extends Rfrac_Test_Case {
 		$match = Rfrac_Entry_Fixtures::insert_entry( array( 'request' => '/wp/v2/foo%bar' ) );
 		Rfrac_Entry_Fixtures::insert_entry( array( 'request' => '/wp/v2/foobar' ) );
 
-		$result = $this->service()->query( new Entry_Query( search: 'foo%' ) );
+		$result = $this->service()->query( new Entry_Query( 'foo%' ) );
 
 		$this->assertSame( 1, $result['total'] );
 		$this->assertCount( 1, $result['items'] );
 		$this->assertSame( $match, $result['items'][0]->id );
 
-		$page = $this->service()->query( new Entry_Query( per_page: 1 ) );
+		$page = $this->service()->query( new Entry_Query( '', 'all', '', '', '', 'created_at', 'desc', 1 ) );
 		$this->assertSame( 2, $page['total'] );
 		$this->assertCount( 1, $page['items'] );
 	}

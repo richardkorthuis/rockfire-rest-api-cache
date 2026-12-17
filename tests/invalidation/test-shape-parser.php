@@ -38,7 +38,7 @@ class Test_Shape_Parser extends Rfrac_Test_Case {
 	 *
 	 * @return string[]
 	 */
-	private function parse( mixed $data ): array {
+	private function parse( $data ): array {
 		return $this->parser->parse( $data );
 	}
 

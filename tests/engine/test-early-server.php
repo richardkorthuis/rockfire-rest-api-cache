@@ -127,7 +127,7 @@ class Test_Early_Server extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( $this->boot() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	public function test_coexistence_guard_blocks_the_hit(): void {
@@ -137,7 +137,7 @@ class Test_Early_Server extends Rfrac_Serving_Test_Case {
 		$this->assertFalse( $this->boot() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::COEXISTENCE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::COEXISTENCE(), Request_State::decision()->reason );
 	}
 
 	public function test_no_compiled_config_means_no_output_and_no_query(): void {

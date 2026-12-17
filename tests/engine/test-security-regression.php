@@ -98,7 +98,8 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served to this request.' );
 		$this->assertSame( '', $h->output );
 		$this->assertSame( array(), $h->headers );
-		$this->assertSame( $reason, Request_State::decision()->reason?->value );
+		$bypass = Request_State::decision()->reason;
+		$this->assertSame( $reason, null !== $bypass ? $bypass->value : null );
 
 		$this->empty_tables();
 		$h->request( $uri, $server, $cookie );
@@ -128,7 +129,7 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 		$this->assertSame( 'Bearer x', Request_Context::from_globals( 'wp-json' )->header( 'authorization' ), 'The redirected header is the authorization header.' );
 
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served to this request.' );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	/**
@@ -195,7 +196,8 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served to this request.' );
 		$this->assertSame( '', $h->output );
 		$this->assertSame( array(), $h->headers );
-		$this->assertSame( $reason, Request_State::decision()->reason?->value );
+		$bypass = Request_State::decision()->reason;
+		$this->assertSame( $reason, null !== $bypass ? $bypass->value : null );
 
 		$this->empty_tables();
 		$h->request( $uri, $server, $cookie );
@@ -226,7 +228,7 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 
 				$h->request( '/wp-json/wp/v2/posts', array(), array( $name => 'x' ) );
 				$this->assertFalse( $h->lookup(), $name . ' is not served from the cache.' );
-				$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason, $name );
+				$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason, $name );
 			}
 
 			$h->request( '/wp-json/wp/v2/posts', array(), array( 'wordpress_test_cookie' => 'WP Cookie check' ) );
@@ -284,7 +286,7 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 
 		$h->request( '/wp-json/wp/v2/posts', array( 'HTTP_X_TENANT_KEY' => 'secret' ) );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	/**
@@ -322,7 +324,7 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 
 		$h->request( $uri );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::DENIED_ROUTE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::DENIED_ROUTE(), Request_State::decision()->reason );
 		$this->assertSame( $route, Request_State::context()->route, 'The query does not change the route.' );
 
 		$h->serve( $route, array( $this, 'register_test_routes' ) );
@@ -370,7 +372,7 @@ class Test_Security_Regression extends Rfrac_E2e_Test_Case {
 
 		$h->request( $uri );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::DENIED_ROUTE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::DENIED_ROUTE(), Request_State::decision()->reason );
 		$this->assertSame( $route, Request_State::context()->route );
 
 		$h->serve( $route, array( $this, 'register_test_routes' ) );

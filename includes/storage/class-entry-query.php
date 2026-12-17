@@ -9,14 +9,31 @@
 
 namespace Rockfire\Rest_Api_Cache\Storage;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Immutable, already clamped listing query.
  *
+ * Its properties are private and read as `$query->page` through {@see Read_Only_Trait}; an assignment from outside
+ * throws an `\Error`.
+ *
  * @since 1.0.0
+ *
+ * @property-read string $search       Text the route or request must contain.
+ * @property-read string $state        One of {@see self::STATES}.
+ * @property-read string $route_prefix Route (or route subtree) filter.
+ * @property-read string $rule_key     Rule key filter.
+ * @property-read string $tag          Tag filter.
+ * @property-read string $orderby      One of {@see self::ORDERBY}.
+ * @property-read string $order        `asc` or `desc`.
+ * @property-read int    $per_page     Page size, 1 to {@see self::MAX_PER_PAGE}.
+ * @property-read int    $page         Page number, 1 to {@see self::MAX_PAGE}.
  */
 final class Entry_Query {
+
+	use Read_Only_Trait;
 
 	/**
 	 * Allowed `state` values.
@@ -68,18 +85,67 @@ final class Entry_Query {
 	public const MAX_PAGE = 1000000;
 
 	/**
+	 * Text the route or request must contain.
+	 *
+	 * @var string
+	 */
+	private string $search;
+
+	/**
+	 * One of {@see self::STATES}.
+	 *
+	 * @var string
+	 */
+	private string $state;
+
+	/**
+	 * Route (or route subtree) filter.
+	 *
+	 * @var string
+	 */
+	private string $route_prefix;
+
+	/**
+	 * Rule key filter.
+	 *
+	 * @var string
+	 */
+	private string $rule_key;
+
+	/**
+	 * Tag filter.
+	 *
+	 * @var string
+	 */
+	private string $tag;
+
+	/**
+	 * One of {@see self::ORDERBY}.
+	 *
+	 * @var string
+	 */
+	private string $orderby;
+
+	/**
+	 * `asc` or `desc`.
+	 *
+	 * @var string
+	 */
+	private string $order;
+
+	/**
 	 * Page size, 1 to {@see self::MAX_PER_PAGE}.
 	 *
 	 * @var int
 	 */
-	public readonly int $per_page;
+	private int $per_page;
 
 	/**
 	 * Page number, 1 to {@see self::MAX_PAGE}.
 	 *
 	 * @var int
 	 */
-	public readonly int $page;
+	private int $page;
 
 	/**
 	 * Constructor; use {@see self::from_array()} for untrusted input. Page size and page number are
@@ -96,18 +162,25 @@ final class Entry_Query {
 	 * @param int    $page         Page number, clamped to 1 to {@see self::MAX_PAGE}.
 	 */
 	public function __construct(
-		public readonly string $search = '',
-		public readonly string $state = 'all',
-		public readonly string $route_prefix = '',
-		public readonly string $rule_key = '',
-		public readonly string $tag = '',
-		public readonly string $orderby = 'created_at',
-		public readonly string $order = 'desc',
+		string $search = '',
+		string $state = 'all',
+		string $route_prefix = '',
+		string $rule_key = '',
+		string $tag = '',
+		string $orderby = 'created_at',
+		string $order = 'desc',
 		int $per_page = self::DEFAULT_PER_PAGE,
 		int $page = 1
 	) {
-		$this->per_page = max( 1, min( self::MAX_PER_PAGE, $per_page ) );
-		$this->page     = max( 1, min( self::MAX_PAGE, $page ) );
+		$this->search       = $search;
+		$this->state        = $state;
+		$this->route_prefix = $route_prefix;
+		$this->rule_key     = $rule_key;
+		$this->tag          = $tag;
+		$this->orderby      = $orderby;
+		$this->order        = $order;
+		$this->per_page     = max( 1, min( self::MAX_PER_PAGE, $per_page ) );
+		$this->page         = max( 1, min( self::MAX_PAGE, $page ) );
 	}
 
 	/**

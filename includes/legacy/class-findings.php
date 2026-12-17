@@ -402,7 +402,7 @@ final class Findings {
 	 *
 	 * @return GroupData|null Null when malformed.
 	 */
-	private static function normalize_group( mixed $group ): ?array {
+	private static function normalize_group( $group ): ?array {
 		if ( ! is_array( $group ) ) {
 			return null;
 		}

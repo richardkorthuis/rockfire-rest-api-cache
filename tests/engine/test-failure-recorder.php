@@ -197,4 +197,57 @@ class Test_Failure_Recorder extends Rfrac_Test_Case {
 		Failure_Recorder::record( 'hook:init', 'right away again' );
 		$this->assertNull( Failure_Recorder::last(), 'Still within the throttle window.' );
 	}
+
+	public function test_a_message_that_is_not_a_string_is_recorded_as_its_string_form(): void {
+		Failure_Recorder::record( 'lookup', 42 );
+		$this->assertSame( '42', Failure_Recorder::last()['message'] ?? null );
+	}
+
+	/**
+	 * Assert the message of the last PCRE error, and that it is the one PHP 8 gives where that function exists.
+	 *
+	 * Skips when the environment does not reach the error state.
+	 *
+	 * @param int    $state    The `PREG_*` error expected from the last `preg_*` call.
+	 * @param string $expected The message for it.
+	 */
+	private function assert_preg_error_message( int $state, string $expected ): void {
+		if ( preg_last_error() !== $state ) {
+			$this->markTestSkipped( 'This environment does not reach the PCRE error state.' );
+		}
+
+		$this->assertSame( $expected, Failure_Recorder::preg_error_message() );
+
+		// Named in a variable: PHP 7.4 has no such function, so only a PHP 8 run compares with it.
+		$native = 'preg_last_error_msg';
+		if ( function_exists( $native ) ) {
+			$this->assertSame( $native(), Failure_Recorder::preg_error_message() );
+		}
+	}
+
+	public function test_preg_error_message_without_an_error(): void {
+		$this->assertSame( 1, preg_match( '/a/', 'a' ) );
+		$this->assert_preg_error_message( PREG_NO_ERROR, 'No error' );
+	}
+
+	public function test_preg_error_message_for_the_backtrack_limit(): void {
+		$this->assertFalse( preg_match( '@^/(a+)+$@i', '/' . str_repeat( 'a', 40 ) . '!' ) );
+		$this->assert_preg_error_message( PREG_BACKTRACK_LIMIT_ERROR, 'Backtrack limit exhausted' );
+	}
+
+	public function test_preg_error_message_for_malformed_utf8(): void {
+		$this->assertFalse( preg_match( '//u', "\xff" ) );
+		$this->assert_preg_error_message( PREG_BAD_UTF8_ERROR, 'Malformed UTF-8 characters, possibly incorrectly encoded' );
+	}
+
+	public function test_preg_error_message_for_a_utf8_offset_inside_a_character(): void {
+		$this->assertFalse( preg_match( '/./u', 'é', $matches, 0, 1 ) );
+		$this->assert_preg_error_message( PREG_BAD_UTF8_OFFSET_ERROR, 'The offset did not correspond to the beginning of a valid UTF-8 code point' );
+	}
+
+	public function test_preg_error_message_for_the_jit_stack_limit(): void {
+		// Only a build with the PCRE JIT runs out of its stack on this subject; any other result skips the test.
+		preg_match( '/^(?:a|b)*$/', str_repeat( 'ab', 200000 ) );
+		$this->assert_preg_error_message( PREG_JIT_STACKLIMIT_ERROR, 'JIT stack limit exhausted' );
+	}
 }

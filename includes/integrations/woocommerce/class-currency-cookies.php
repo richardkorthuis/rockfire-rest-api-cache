@@ -60,7 +60,7 @@ final class Currency_Cookies {
 	 *
 	 * @return mixed The cookies of the route.
 	 */
-	public function route_cookies( mixed $cookies, mixed $route_key = '' ): mixed {
+	public function route_cookies( $cookies, $route_key = '' ) {
 		if ( ! is_string( $route_key ) || ! Store_Routes::is_price_bearing( $route_key ) ) {
 			return $cookies;
 		}
@@ -106,7 +106,7 @@ final class Currency_Cookies {
 	 *
 	 * @return mixed
 	 */
-	private static function union( mixed $existing, mixed $values ): mixed {
+	private static function union( $existing, $values ) {
 		if ( ! is_array( $existing ) ) {
 			return $existing;
 		}

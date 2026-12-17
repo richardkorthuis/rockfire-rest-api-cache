@@ -89,7 +89,7 @@ final class Compile_Folding {
 	 *
 	 * @return bool
 	 */
-	public function allow_skip_cache( mixed $allow ): bool {
+	public function allow_skip_cache( $allow ): bool {
 		return (bool) Bridge::filter( Hook_Registry::PREFIX . 'allow_skip_cache', array( (bool) $allow ) );
 	}
 
@@ -105,7 +105,7 @@ final class Compile_Folding {
 	 *
 	 * @return bool
 	 */
-	public function cors( mixed $send ): bool {
+	public function cors( $send ): bool {
 		return $send && true !== Bridge::filter( Hook_Registry::PREFIX . 'disable_cors_headers', array( false ) );
 	}
 
@@ -118,7 +118,7 @@ final class Compile_Folding {
 	 *
 	 * @return mixed
 	 */
-	public function bypass_all( mixed $bypass ): mixed {
+	public function bypass_all( $bypass ) {
 		if ( ! self::is_constant( self::SKIP_CACHING ) ) {
 			return $bypass;
 		}
@@ -140,7 +140,7 @@ final class Compile_Folding {
 	 *
 	 * @return mixed
 	 */
-	public function nonce_caching( mixed $enabled, mixed $source = null ): mixed {
+	public function nonce_caching( $enabled, $source = null ) {
 		if ( 'default' !== $source || ! self::is_constant( self::SKIP_NONCE_CACHING ) ) {
 			return $enabled;
 		}

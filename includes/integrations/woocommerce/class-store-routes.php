@@ -243,7 +243,7 @@ final class Store_Routes {
 	 *
 	 * @return string|null One of the `KIND_*` constants; null for anything but the thirteen catalog route classes.
 	 */
-	public static function kind_of( mixed $route ): ?string {
+	public static function kind_of( $route ): ?string {
 		if ( ! is_object( $route ) ) {
 			return null;
 		}
@@ -262,7 +262,7 @@ final class Store_Routes {
 	 *
 	 * @return bool
 	 */
-	public static function is_catalog_route( mixed $route ): bool {
+	public static function is_catalog_route( $route ): bool {
 		return null !== self::kind_of( $route );
 	}
 
@@ -275,7 +275,7 @@ final class Store_Routes {
 	 *
 	 * @return bool
 	 */
-	public static function is_price_bearing_route( mixed $route ): bool {
+	public static function is_price_bearing_route( $route ): bool {
 		if ( ! is_object( $route ) ) {
 			return false;
 		}

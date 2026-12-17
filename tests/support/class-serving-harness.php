@@ -110,11 +110,19 @@ final class Rfrac_Serving_Harness {
 	private array $saved;
 
 	/**
+	 * The serving path under test: `early` or `fallback`.
+	 *
+	 * @var string
+	 */
+	private string $path;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $path `early` or `fallback`.
 	 */
-	public function __construct( private readonly string $path ) {
+	public function __construct( string $path ) {
+		$this->path  = $path;
 		$this->saved = array(
 			'server' => $_SERVER,
 			'get'    => $_GET,
@@ -207,7 +215,7 @@ final class Rfrac_Serving_Harness {
 			function ( string $line ): void {
 				$this->headers[] = $line;
 			},
-			function (): never {
+			function (): void {
 				throw new Rfrac_Test_Exit( 'exit' );
 			},
 			function ( string $out ): void {
@@ -490,7 +498,9 @@ final class Rfrac_Serving_Harness {
 			// Without a set of its own the capture gets what the container resolves, like the lookup of either path.
 			$this->filters ?? $plugin->hit_filters()
 		);
-		( new ReflectionProperty( Plugin::class, 'capture' ) )->setValue( $plugin, $capture );
+		$property = new ReflectionProperty( Plugin::class, 'capture' );
+		$property->setAccessible( true );
+		$property->setValue( $plugin, $capture );
 	}
 
 	/**

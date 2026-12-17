@@ -143,7 +143,7 @@ class Config_Command extends \WP_CLI_Command {
 	 *
 	 * @return void
 	 */
-	private function print_value( mixed $value, string $format ): void {
+	private function print_value( $value, string $format ): void {
 		if ( is_array( $value ) ) {
 			\WP_CLI::print_value( $value, array( 'format' => 'table' === $format ? 'json' : $format ) );
 			return;
@@ -203,7 +203,7 @@ class Config_Command extends \WP_CLI_Command {
 	 *
 	 * @return string
 	 */
-	private function scalar( mixed $value ): string {
+	private function scalar( $value ): string {
 		if ( is_bool( $value ) ) {
 			return $value ? 'true' : 'false';
 		}

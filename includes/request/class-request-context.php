@@ -9,6 +9,8 @@
 
 namespace Rockfire\Rest_Api_Cache\Request;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -25,9 +27,35 @@ defined( 'ABSPATH' ) || exit;
  * top-level parameters; the raw body itself is never stored. For a REST request with any other method it reads at
  * most 1 byte of the body, only to learn whether the request carries one ({@see Request_Context::$has_body}).
  *
+ * Its properties are private and read as `$context->method` through {@see Read_Only_Trait}; an assignment from outside
+ * throws an `\Error`.
+ *
  * @since 1.0.0
+ *
+ * @property-read string                                           $method          Upper-case HTTP method (default `GET`).
+ * @property-read bool                                             $is_rest         Whether this is a REST request.
+ * @property-read string|null                                      $route           The REST route, or null when not a REST request.
+ * @property-read string|null                                      $route_source    Where the route came from: `path`, `query` or null.
+ * @property-read array<int|string,string|array<int|string,mixed>> $params          GET parameters without `rest_route`, sorted by key.
+ * @property-read array<string,string>                             $headers         Request headers: lower-case, dash separated names.
+ * @property-read list<string>|null                                $read_headers    Names of the headers the context could see, or null for all.
+ * @property-read list<string>                                     $cookie_names    Names of the cookies sent with the request.
+ * @property-read array<string,string|null>                        $vary_cookies    Values of the cookies the caller asked for.
+ * @property-read list<string>                                     $signals         Credential signals present on the request.
+ * @property-read int                                              $blog_id         The blog ID the request was resolved for.
+ * @property-read string                                           $scheme          `https` or `http`.
+ * @property-read string|null                                      $origin          The `Origin` header, or null.
+ * @property-read int                                              $query_length    Length in bytes of the raw query string.
+ * @property-read string|null                                      $content_class   The Content-Type class of the body, or null.
+ * @property-read string|null                                      $body_error      Why the body cannot be keyed, or null.
+ * @property-read array<int|string,mixed>                          $body_params     Top-level body parameters, sorted by key.
+ * @property-read bool                                             $method_override Whether an `X-HTTP-Method-Override` header is present.
+ * @property-read bool                                             $has_body        Whether the request carries any body.
+ * @property-read string|null                                      $host            The normalised request host, or null when it is missing.
  */
 final class Request_Context {
+
+	use Read_Only_Trait;
 
 	/**
 	 * Methods whose body is read (for a REST route only).
@@ -141,42 +169,42 @@ final class Request_Context {
 	 *
 	 * @var string
 	 */
-	public readonly string $method;
+	private string $method;
 
 	/**
 	 * Whether this is a REST request.
 	 *
 	 * @var bool
 	 */
-	public readonly bool $is_rest;
+	private bool $is_rest;
 
 	/**
 	 * The REST route (leading slash, no trailing slash), or null when not a REST request.
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $route;
+	private ?string $route;
 
 	/**
 	 * Where the route came from: `path`, `query` or null.
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $route_source;
+	private ?string $route_source;
 
 	/**
 	 * GET parameters without `rest_route`, recursively sorted by key (nested lists keep their order).
 	 *
 	 * @var array<int|string,string|array<int|string,mixed>>
 	 */
-	public readonly array $params;
+	private array $params;
 
 	/**
 	 * Request headers: lower-case, dash separated names.
 	 *
 	 * @var array<string,string>
 	 */
-	public readonly array $headers;
+	private array $headers;
 
 	/**
 	 * Names of the headers the context could see: lower-case, dash separated, sorted. A header outside this list that
@@ -187,7 +215,7 @@ final class Request_Context {
 	 * @var string[]|null
 	 * @phpstan-var list<string>|null
 	 */
-	public readonly ?array $read_headers;
+	private ?array $read_headers;
 
 	/**
 	 * Names of the cookies sent with the request.
@@ -195,7 +223,7 @@ final class Request_Context {
 	 * @var string[]
 	 * @phpstan-var list<string>
 	 */
-	public readonly array $cookie_names;
+	private array $cookie_names;
 
 	/**
 	 * Values of the cookies the caller asked for, keyed by every requested name.
@@ -205,7 +233,7 @@ final class Request_Context {
 	 *
 	 * @var array<string,string|null>
 	 */
-	public readonly array $vary_cookies;
+	private array $vary_cookies;
 
 	/**
 	 * Credential signals present on the request (see the SIGNAL_* constants).
@@ -213,35 +241,35 @@ final class Request_Context {
 	 * @var string[]
 	 * @phpstan-var list<string>
 	 */
-	public readonly array $signals;
+	private array $signals;
 
 	/**
 	 * The blog ID the request was resolved for.
 	 *
 	 * @var int
 	 */
-	public readonly int $blog_id;
+	private int $blog_id;
 
 	/**
 	 * `https` or `http`.
 	 *
 	 * @var string
 	 */
-	public readonly string $scheme;
+	private string $scheme;
 
 	/**
 	 * The `Origin` header, or null.
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $origin;
+	private ?string $origin;
 
 	/**
 	 * Length in bytes of the raw query string.
 	 *
 	 * @var int
 	 */
-	public readonly int $query_length;
+	private int $query_length;
 
 	/**
 	 * The Content-Type class of the body (see the CLASS_* constants), set once the body was read and classified as
@@ -251,14 +279,14 @@ final class Request_Context {
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $content_class;
+	private ?string $content_class;
 
 	/**
 	 * Why the body cannot be keyed (see the ERROR_* constants), or null.
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $body_error;
+	private ?string $body_error;
 
 	/**
 	 * Top-level body parameters, sorted by key (`SORT_STRING`); empty without a decodable body.
@@ -268,14 +296,14 @@ final class Request_Context {
 	 *
 	 * @var array<int|string,mixed>
 	 */
-	public readonly array $body_params;
+	private array $body_params;
 
 	/**
 	 * Whether an `X-HTTP-Method-Override` header is present (even empty), on any method.
 	 *
 	 * @var bool
 	 */
-	public readonly bool $method_override;
+	private bool $method_override;
 
 	/**
 	 * Whether the request carries any body, whatever its method: a `Content-Length` that is not all zeros, a
@@ -283,14 +311,14 @@ final class Request_Context {
 	 *
 	 * @var bool
 	 */
-	public readonly bool $has_body;
+	private bool $has_body;
 
 	/**
 	 * The request host: the lower-cased `HTTP_HOST` without the scheme's default port, or null when it is missing.
 	 *
 	 * @var string|null
 	 */
-	public readonly ?string $host;
+	private ?string $host;
 
 	/**
 	 * Use the named constructors.
@@ -490,7 +518,7 @@ final class Request_Context {
 	 *
 	 * @return string|array<int|string,mixed>|null
 	 */
-	private static function typed_input( mixed $value, bool $unslash ): string|array|null {
+	private static function typed_input( $value, bool $unslash ) {
 		if ( is_string( $value ) ) {
 			return $unslash ? wp_unslash( $value ) : $value;
 		}
@@ -543,9 +571,14 @@ final class Request_Context {
 		int $blog_id,
 		bool $ssl,
 		array $vary_cookie_names = array(),
-		string|\Closure|null $body = null,
+		$body = null,
 		?array $read_headers = null
 	): self {
+		// A number or boolean body is read as its string form, as the native `string|\Closure|null` type once coerced it.
+		if ( is_scalar( $body ) ) {
+			$body = (string) $body;
+		}
+
 		$method = isset( $server['REQUEST_METHOD'] ) && is_string( $server['REQUEST_METHOD'] ) && '' !== $server['REQUEST_METHOD']
 			? strtoupper( $server['REQUEST_METHOD'] )
 			: 'GET';
@@ -657,7 +690,7 @@ final class Request_Context {
 	 *
 	 * @return string|false The canonical form, or false when a value cannot be encoded (for example a float that overflowed to INF).
 	 */
-	private static function encode_body( \stdClass $body ): string|false {
+	private static function encode_body( \stdClass $body ) {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Fixed flags and no lossy UTF-8 or partial-output fallback: a value that cannot be encoded gives false, never a string shared with another body.
 		return json_encode( $body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION );
 	}
@@ -946,7 +979,7 @@ final class Request_Context {
 	 * @return string|false|null The path without slashes around it; null when there is no `PATH_INFO`
 	 *                           (core uses the request URI); false when core ignores a non-empty one.
 	 */
-	private static function path_info_path( string $path_info, string $home ): string|false|null {
+	private static function path_info_path( string $path_info, string $home ) {
 		$info = str_replace( '%', '%25', explode( '?', $path_info )[0] );
 		$info = trim( $info, '/' );
 		if ( '' !== $home ) {
@@ -1037,7 +1070,7 @@ final class Request_Context {
 	 *
 	 * @phpstan-param string|(\Closure(int):(string|null))|null $body
 	 */
-	private static function read_body( array $headers, array $server, string|\Closure|null $body, bool &$read ): array {
+	private static function read_body( array $headers, array $server, $body, bool &$read ): array {
 		$media = strtolower( trim( explode( ';', $headers['content-type'] ?? '', 2 )[0] ) );
 
 		if ( str_starts_with( $media, 'multipart/' ) ) {
@@ -1096,7 +1129,7 @@ final class Request_Context {
 	 *
 	 * @phpstan-param string|(\Closure(int):(string|null))|null $body
 	 */
-	private static function has_first_byte( string|\Closure|null $body ): bool {
+	private static function has_first_byte( $body ): bool {
 		$raw = $body instanceof \Closure ? $body( 1 ) : $body;
 		return is_string( $raw ) && '' !== substr( $raw, 0, 1 );
 	}
@@ -1191,12 +1224,12 @@ final class Request_Context {
 	 *
 	 * @return mixed
 	 */
-	private static function sort_json_value( mixed $value ): mixed {
+	private static function sort_json_value( $value ) {
 		if ( $value instanceof \stdClass ) {
 			return self::sort_json_object( $value );
 		}
 		if ( is_array( $value ) ) {
-			return array_map( static fn( mixed $item ): mixed => self::sort_json_value( $item ), $value );
+			return array_map( static fn( $item ) => self::sort_json_value( $item ), $value );
 		}
 		return $value;
 	}
@@ -1248,7 +1281,7 @@ final class Request_Context {
 	 *
 	 * @return bool
 	 */
-	private static function has_value( mixed $value ): bool {
+	private static function has_value( $value ): bool {
 		if ( null === $value || false === $value || '' === $value || array() === $value ) {
 			return false;
 		}

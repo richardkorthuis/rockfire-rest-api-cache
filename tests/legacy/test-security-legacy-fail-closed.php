@@ -142,7 +142,7 @@ class Test_Security_Legacy_Fail_Closed extends Rfrac_E2e_Test_Case {
 
 			$this->assertNotNull( $body, $currency . ' is not served from the cache.' );
 			$this->assertSame( $currency, json_decode( $body, true )['currency'] ?? null, 'The response is the one of its own currency.' );
-			$this->assert_not_stored( $h, Bypass_Reason::FILTERED );
+			$this->assert_not_stored( $h, Bypass_Reason::FILTERED() );
 		}
 
 		foreach ( array( 'EUR', 'USD' ) as $currency ) {
@@ -187,7 +187,7 @@ class Test_Security_Legacy_Fail_Closed extends Rfrac_E2e_Test_Case {
 		$h->request( self::URI, array(), $this->cur( 'EUR' ) );
 
 		$this->assertNotNull( $h->miss( self::ROUTE, array( $this, 'register_price_route' ) ) );
-		$this->assert_not_stored( $h, Bypass_Reason::FILTERED );
+		$this->assert_not_stored( $h, Bypass_Reason::FILTERED() );
 
 		remove_filter( 'wp_rest_cache/cache_key', $callback );
 		$h->request( self::URI, array(), $this->cur( 'EUR' ) );

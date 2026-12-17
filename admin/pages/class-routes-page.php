@@ -207,7 +207,7 @@ class Routes_Page implements Page_Interface {
 	 *
 	 * @return never
 	 */
-	private function bulk( string $action ): never {
+	private function bulk( string $action ): void {
 		check_admin_referer( 'bulk-rfrac_routes' );
 
 		$ids     = Request::key_list( 'route' );
@@ -242,7 +242,7 @@ class Routes_Page implements Page_Interface {
 	 *
 	 * @return int|\WP_Error Number of routes reset, or the first failed write's error.
 	 */
-	private function bulk_reset( array $ids ): int|\WP_Error {
+	private function bulk_reset( array $ids ) {
 		$count = 0;
 		foreach ( $ids as $id ) {
 			$view = $this->routes->find( $id );
@@ -434,7 +434,7 @@ class Routes_Page implements Page_Interface {
 	 * @return string[]
 	 * @phpstan-return list<string>
 	 */
-	private static function names( mixed $value ): array {
+	private static function names( $value ): array {
 		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : array();
 	}
 

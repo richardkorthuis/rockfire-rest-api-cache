@@ -67,7 +67,9 @@ class Test_Import_Cli extends Rfrac_Test_Case {
 	 * @param bool $value New value.
 	 */
 	private function set_capture_exit( bool $value ): void {
-		( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' )->setValue( null, $value );
+		$property = ( new ReflectionClass( 'WP_CLI' ) )->getProperty( 'capture_exit' );
+		$property->setAccessible( true );
+		$property->setValue( null, $value );
 	}
 
 	/**

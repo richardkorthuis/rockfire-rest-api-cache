@@ -48,7 +48,7 @@ class Test_Request_Context extends Rfrac_Test_Case {
 	 *
 	 * @return Request_Context
 	 */
-	private function body_ctx( string $method, string $content_type, string|Closure|null $body, array $server = array(), array $post = array() ): Request_Context {
+	private function body_ctx( string $method, string $content_type, $body, array $server = array(), array $post = array() ): Request_Context {
 		$base = array(
 			'REQUEST_METHOD' => $method,
 			'REQUEST_URI'    => '/wp-json/wp/v2/posts',
@@ -1499,6 +1499,7 @@ class Test_Request_Context extends Rfrac_Test_Case {
 		$body = '{"secret":"value-that-must-not-be-kept"}';
 		$ctx  = $this->body_ctx( 'POST', 'application/json', $body );
 		foreach ( ( new ReflectionObject( $ctx ) )->getProperties() as $property ) {
+			$property->setAccessible( true );
 			$value = $property->getValue( $ctx );
 			$this->assertNotSame( $body, $value, $property->getName() );
 			if ( is_string( $value ) ) {

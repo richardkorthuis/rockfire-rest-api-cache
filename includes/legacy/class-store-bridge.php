@@ -72,7 +72,7 @@ final class Store_Bridge {
 	 *
 	 * @return mixed The TTL of a legacy callback as an integer, else the TTL given.
 	 */
-	public function timeout( mixed $ttl, mixed $route = null, mixed $rule_key = null ): mixed {
+	public function timeout( $ttl, $route = null, $rule_key = null ) {
 		unset( $route, $rule_key );
 		$context = self::cacheable_context();
 		if ( null === $context ) {
@@ -104,7 +104,7 @@ final class Store_Bridge {
 	 *
 	 * @return mixed Whether empty result sets are stored.
 	 */
-	public function empty_results( mixed $cache, mixed $rule_key = null ): mixed {
+	public function empty_results( $cache, $rule_key = null ) {
 		unset( $rule_key );
 		$context = self::cacheable_context();
 		if ( null === $context ) {
@@ -134,7 +134,7 @@ final class Store_Bridge {
 	 *
 	 * @return mixed False when a legacy callback skips caching, else the verdict given.
 	 */
-	public function store_allowed( mixed $allowed, mixed $route = null, mixed $rule_key = null, mixed $size = null ): mixed {
+	public function store_allowed( $allowed, $route = null, $rule_key = null, $size = null ) {
 		unset( $route, $rule_key, $size );
 		if ( null === self::cacheable_context() ) {
 			return $allowed;
@@ -148,7 +148,7 @@ final class Store_Bridge {
 		// A callback that throws is recorded by the Bridge, which hands back the default (no veto). Store-side that is
 		// the wrong way round, so a marker after the last callback tells a chain that ran from one that was cut short.
 		$completed = false;
-		$marker    = static function ( mixed $skip ) use ( &$completed ): mixed {
+		$marker    = static function ( $skip ) use ( &$completed ) {
 			$completed = true;
 			return $skip;
 		};
@@ -175,7 +175,7 @@ final class Store_Bridge {
 	 *
 	 * @return mixed False while such a callback is hooked and the constant is not defined, else the verdict given.
 	 */
-	public function refuse_unapplied_hit_filters( mixed $allowed ): mixed {
+	public function refuse_unapplied_hit_filters( $allowed ) {
 		return self::refuses_store() ? false : $allowed;
 	}
 

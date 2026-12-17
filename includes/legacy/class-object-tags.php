@@ -47,7 +47,12 @@ final class Object_Tags {
 	 *
 	 * @return string|null The tag, or null when the pair names no valid tag.
 	 */
-	public static function item_tag( string $object_type, int|string $id ): ?string {
+	public static function item_tag( string $object_type, $id ): ?string {
+		$id = self::coerced_id( $id );
+		if ( null === $id ) {
+			return null;
+		}
+
 		$type = strtolower( $object_type );
 
 		if ( 'list' === $type || 'route' === $type ) {
@@ -102,13 +107,36 @@ final class Object_Tags {
 	}
 
 	/**
+	 * An object ID as an integer or a string, the way a native `int|string` declaration coerced it.
+	 *
+	 * A whole float in the range of an integer becomes an integer, any other float a string, a boolean an integer.
+	 *
+	 * @param mixed $id Object ID.
+	 *
+	 * @return int|string|null Null when the value is none of a number, a string and a boolean.
+	 */
+	private static function coerced_id( $id ) {
+		if ( is_int( $id ) || is_string( $id ) ) {
+			return $id;
+		}
+		if ( is_bool( $id ) ) {
+			return (int) $id;
+		}
+		if ( is_float( $id ) ) {
+			return is_finite( $id ) && floor( $id ) === $id && abs( $id ) < (float) PHP_INT_MAX ? (int) $id : (string) $id;
+		}
+
+		return null;
+	}
+
+	/**
 	 * An object ID as a positive integer.
 	 *
 	 * @param int|string $id Object ID.
 	 *
 	 * @return int The ID, or 0 for a value that is not a whole number.
 	 */
-	private static function positive_id( int|string $id ): int {
+	private static function positive_id( $id ): int {
 		if ( is_int( $id ) ) {
 			return $id;
 		}

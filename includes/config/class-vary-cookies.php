@@ -67,7 +67,7 @@ final class Vary_Cookies {
 	 *
 	 * @return array<string,list<string>>|null The normalised declaration, or null when it is invalid.
 	 */
-	public static function normalize( mixed $declared ): ?array {
+	public static function normalize( $declared ): ?array {
 		if ( ! is_array( $declared ) ) {
 			return null;
 		}
@@ -113,7 +113,7 @@ final class Vary_Cookies {
 	 *
 	 * @return list<string>|null Null when there is no value, too many, or any of them is invalid.
 	 */
-	private static function normalize_values( mixed $values ): ?array {
+	private static function normalize_values( $values ): ?array {
 		if ( ! is_array( $values ) || [] === $values || count( $values ) > self::MAX_VALUES ) {
 			return null;
 		}

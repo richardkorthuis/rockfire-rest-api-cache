@@ -269,7 +269,7 @@ class Config {
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function sanitize_settings( mixed $input ): array {
+	public function sanitize_settings( $input ): array {
 		if ( self::$persisting && is_array( $input ) ) {
 			return $input;
 		}
@@ -357,7 +357,7 @@ class Config {
 	 * @return string[]
 	 * @phpstan-return list<string>
 	 */
-	private static function strings( mixed $value ): array {
+	private static function strings( $value ): array {
 		return is_array( $value ) ? array_values( array_filter( $value, 'is_string' ) ) : [];
 	}
 

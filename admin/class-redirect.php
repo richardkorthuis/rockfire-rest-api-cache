@@ -27,7 +27,7 @@ final class Redirect {
 	 *
 	 * @return never
 	 */
-	public static function safe_and_exit( string $url ): never {
+	public static function safe_and_exit( string $url ): void {
 		$url = '' !== trim( $url ) ? $url : admin_url();
 		wp_safe_redirect( $url, 303 );
 		exit;

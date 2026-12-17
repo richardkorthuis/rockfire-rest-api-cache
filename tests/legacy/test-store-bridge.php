@@ -76,7 +76,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 	 * @return void
 	 */
 	public function register_bridge_routes(): void {
-		$route = static function ( string $path, mixed $data ): void {
+		$route = static function ( string $path, $data ): void {
 			register_rest_route(
 				'tst/v1',
 				$path,
@@ -484,7 +484,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 	 * @param mixed $returned What the callback returns.
 	 * @param int   $expected The stored lifetime.
 	 */
-	public function test_only_a_number_above_zero_replaces_the_rule_ttl( mixed $returned, int $expected ): void {
+	public function test_only_a_number_above_zero_replaces_the_rule_ttl( $returned, int $expected ): void {
 		$this->setExpectedDeprecated( 'wp_rest_cache/timeout' );
 		add_filter( 'wp_rest_cache/timeout', static fn() => $returned );
 		$h = $this->harness( Rfrac_Serving_Harness::EARLY )->with_legacy();
@@ -534,7 +534,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 
 		$this->assertNotNull( $h->miss( '/tst/v1/empty', array( $this, 'register_bridge_routes' ) ) );
 
-		$this->assertNotStored( $h, Bypass_Reason::EMPTY );
+		$this->assertNotStored( $h, Bypass_Reason::EMPTY() );
 		$this->assertNoFailures();
 	}
 
@@ -583,7 +583,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 
 		$h->miss( '/tst/v1/empty', array( $this, 'register_bridge_routes' ) );
 
-		$this->assertNotStored( $h, Bypass_Reason::EMPTY );
+		$this->assertNotStored( $h, Bypass_Reason::EMPTY() );
 	}
 
 	public function test_empty_results_hands_the_inverse_and_the_request_of_the_lookup_to_the_legacy_callback(): void {
@@ -700,7 +700,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 
 		$this->assertNotNull( $h->miss( '/wp/v2/posts' ) );
 
-		$this->assertNotStored( $h, Bypass_Reason::FILTERED );
+		$this->assertNotStored( $h, Bypass_Reason::FILTERED() );
 		$this->assertContains( 'wp_rest_cache/skip_caching', $this->deprecated_names() );
 		$this->assertSame( array( false ), $seen, 'The callback is asked once, with the default false.' );
 		$this->assertNoFailures();
@@ -757,7 +757,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 
 		$this->assertNotNull( $h->miss( '/wp/v2/posts' ) );
 
-		$this->assertNotStored( $h, Bypass_Reason::FILTERED );
+		$this->assertNotStored( $h, Bypass_Reason::FILTERED() );
 		$last = Failure_Recorder::last();
 		$this->assertNotNull( $last );
 		$this->assertSame( 'hook:wp_rest_cache/skip_caching', $last['context'] );
@@ -806,7 +806,13 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 		$this->assertTrue( $bridge->store_allowed( true, '/wp/v2/posts', '/wp/v2/posts', 10 ) );
 		$this->assertSame( 1, count( $GLOBALS['wp_filter']['wp_rest_cache/skip_caching']->callbacks[ PHP_INT_MAX ] ), 'The marker was detached.' );
 
-		add_filter( 'wp_rest_cache/skip_caching', static fn() => throw new RuntimeException( 'late' ), PHP_INT_MAX );
+		add_filter(
+			'wp_rest_cache/skip_caching',
+			static function (): void {
+				throw new RuntimeException( 'late' );
+			},
+			PHP_INT_MAX
+		);
 		$this->assertFalse( $bridge->store_allowed( true, '/wp/v2/posts', '/wp/v2/posts', 10 ) );
 		$this->assertSame( 2, count( $GLOBALS['wp_filter']['wp_rest_cache/skip_caching']->callbacks[ PHP_INT_MAX ] ), 'The marker was detached after a throw as well.' );
 	}
@@ -876,7 +882,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 		if ( 'error' === $state ) {
 			$context = Request_State::context();
 			$this->assertNotNull( $context );
-			Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+			Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 		}
 
 		$decision = Request_State::decision();
@@ -1018,7 +1024,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 		$this->assertNotNull( $h->miss( '/tst/v1/item', $register ) );
 
 		$this->assertTrue( apply_filters( Hooks::STORE_ALLOWED, true, '/tst/v1/item', '/tst/v1/item', 10 ), 'Control: the filter alone no longer refuses.' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hooks constant, prefixed rfrac/.
-		$this->assertNotStored( $h, Bypass_Reason::FILTERED );
+		$this->assertNotStored( $h, Bypass_Reason::FILTERED() );
 		$this->assertNoFailures();
 	}
 
@@ -1063,7 +1069,7 @@ class Test_Store_Bridge extends Rfrac_E2e_Test_Case {
 
 		$this->assertNotNull( $h->miss( '/tst/v1/item', array( $this, 'register_bridge_routes' ) ) );
 
-		$this->assertNotStored( $h, Bypass_Reason::FILTERED );
+		$this->assertNotStored( $h, Bypass_Reason::FILTERED() );
 		$this->assertSame( 0, $compiled, 'No compile recorded the finding.' );
 		$stored = ( new Findings() )->get( Findings::GROUP_HOOKS );
 		$this->assertNotNull( $stored, 'The refused store recorded the finding.' );

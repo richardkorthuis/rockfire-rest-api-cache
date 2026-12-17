@@ -125,7 +125,7 @@ class Test_E2e_Nonce_Caching extends Rfrac_E2e_Test_Case {
 		foreach ( self::carriers() as [ $header, $param ] ) {
 			$this->nonce_request( $h, '/wp/v2/posts', 'ce11f4c7a0', $header, $param );
 			$this->assertFalse( $h->lookup(), 'The entry is not served to a nonce request.' );
-			$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+			$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 		}
 	}
 

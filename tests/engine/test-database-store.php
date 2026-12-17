@@ -78,8 +78,9 @@ class Test_Database_Store extends Rfrac_Test_Case {
 	}
 
 	public function test_get_hit_is_one_select_and_no_write_when_rng_says_no(): void {
-		$id = Rfrac_Entry_Fixtures::insert_entry( array( 'headers' => '{"X-A":"b"}' ) );
-		$key = (string) $this->repo->get( $id )?->cache_key;
+		$id    = Rfrac_Entry_Fixtures::insert_entry( array( 'headers' => '{"X-A":"b"}' ) );
+		$entry = $this->repo->get( $id );
+		$key   = (string) ( null !== $entry ? $entry->cache_key : null );
 
 		$store    = $this->store( 10, static fn( int $min, int $max ): int => 2 );
 		$recorder = new Rfrac_Query_Recorder();
@@ -101,8 +102,9 @@ class Test_Database_Store extends Rfrac_Test_Case {
 	}
 
 	public function test_sampled_hit_adds_n_hits_in_two_queries(): void {
-		$id  = Rfrac_Entry_Fixtures::insert_entry();
-		$key = (string) $this->repo->get( $id )?->cache_key;
+		$id    = Rfrac_Entry_Fixtures::insert_entry();
+		$entry = $this->repo->get( $id );
+		$key   = (string) ( null !== $entry ? $entry->cache_key : null );
 
 		$store    = $this->store( 10, static fn( int $min, int $max ): int => 1 );
 		$recorder = new Rfrac_Query_Recorder();

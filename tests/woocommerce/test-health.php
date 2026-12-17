@@ -197,7 +197,8 @@ class Test_Wc_Health extends Rfrac_Test_Case {
 
 		$plugin->compiler()->mark_stale();
 
-		$this->assertSame( '', Compiled_Config::load()?->fingerprint(), 'Precondition: the snapshot is stale.' );
+		$snapshot = Compiled_Config::load();
+		$this->assertSame( '', null !== $snapshot ? $snapshot->fingerprint() : null, 'Precondition: the snapshot is stale.' );
 		$this->assertFalse( Compiled_Config::load()->pending_discovery(), 'Precondition: only the fingerprint is blanked.' );
 		$this->assertSame( self::PENDING, $this->fields( $plugin )['snapshot']['value'] );
 	}

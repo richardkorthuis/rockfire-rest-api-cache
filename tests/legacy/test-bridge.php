@@ -55,7 +55,7 @@ class Test_Bridge extends WP_UnitTestCase {
 	 *
 	 * @throws RuntimeException Always.
 	 */
-	public static function throwing(): never {
+	public static function throwing(): void {
 		throw new RuntimeException( 'legacy callback failed' );
 	}
 

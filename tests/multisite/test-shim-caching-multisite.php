@@ -34,7 +34,9 @@ class Test_Shim_Caching_Multisite extends Rfrac_E2e_Test_Case {
 			$this->markTestSkipped( 'The test needs a subdirectory network.' );
 		}
 		Shim_Notice::reset();
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		// Declare the shim while the main site is current.
 		Caching::get_instance();
 
@@ -59,7 +61,9 @@ class Test_Shim_Caching_Multisite extends Rfrac_E2e_Test_Case {
 
 	public function tear_down() {
 		Shim_Notice::reset();
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		parent::tear_down();
 	}
 

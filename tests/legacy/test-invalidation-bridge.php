@@ -82,7 +82,7 @@ class Test_Invalidation_Bridge extends Rfrac_Matrix_Test_Case {
 	 *
 	 * @throws RuntimeException Always.
 	 */
-	public static function throwing(): never {
+	public static function throwing(): void {
 		throw new RuntimeException( 'legacy callback failed' );
 	}
 

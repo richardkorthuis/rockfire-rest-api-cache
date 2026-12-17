@@ -9,6 +9,8 @@
 
 namespace Rockfire\Rest_Api_Cache\Config;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -20,9 +22,25 @@ defined( 'ABSPATH' ) || exit;
  * remembered, so `validate()` reports them too. The site specific `max_ttl` clamp is applied by
  * {@see Config}.
  *
+ * The properties are private and read as `$rule->status` through {@see Read_Only_Trait}.
+ *
  * @since 1.0.0
+ *
+ * @property-read string               $status           One of {@see self::STATUSES}.
+ * @property-read string               $match            One of {@see self::MATCHES}.
+ * @property-read int|null             $ttl              TTL in seconds; null follows the site `default_ttl`.
+ * @property-read string               $param_mode       One of {@see self::PARAM_MODES}.
+ * @property-read list<string>         $ignore_params    Query parameters ignored for the cache key.
+ * @property-read list<string>         $bypass_params    Query parameters that make the request bypass the cache.
+ * @property-read list<string>         $vary_headers     Lowercase request header names that vary the cache key.
+ * @property-read list<string>         $flush_post_types Post types whose changes flush this route.
+ * @property-read list<string>         $flush_taxonomies Taxonomies whose changes flush this route.
+ * @property-read array<string,string> $input_errors     Field => message for input that could not be interpreted.
+ * @property-read list<string>         $methods          Request methods the rule caches.
  */
 final class Route_Rule {
+
+	use Read_Only_Trait;
 
 	public const STATUS_DEFAULT  = 'default';
 	public const STATUS_ENABLED  = 'enabled';
@@ -86,6 +104,89 @@ final class Route_Rule {
 	public const MAX_KEY_LENGTH       = 500;
 
 	/**
+	 * One of {@see self::STATUSES}.
+	 *
+	 * @var string
+	 */
+	private string $status;
+
+	/**
+	 * One of {@see self::MATCHES}.
+	 *
+	 * @var string
+	 */
+	private string $match;
+
+	/**
+	 * TTL in seconds; null follows the site `default_ttl`.
+	 *
+	 * @var int|null
+	 */
+	private ?int $ttl;
+
+	/**
+	 * One of {@see self::PARAM_MODES}.
+	 *
+	 * @var string
+	 */
+	private string $param_mode;
+
+	/**
+	 * Query parameters ignored for the cache key.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $ignore_params;
+
+	/**
+	 * Query parameters that make the request bypass the cache.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $bypass_params;
+
+	/**
+	 * Lowercase request header names that vary the cache key.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $vary_headers;
+
+	/**
+	 * Post types whose changes flush this route.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $flush_post_types;
+
+	/**
+	 * Taxonomies whose changes flush this route.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $flush_taxonomies;
+
+	/**
+	 * Field => message for input that could not be interpreted.
+	 *
+	 * @var array<string,string>
+	 */
+	private array $input_errors;
+
+	/**
+	 * Request methods the rule caches.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $methods;
+
+	/**
 	 * Constructor. Prefer {@see self::from_array()}.
 	 *
 	 * @param string               $status           One of {@see self::STATUSES}.
@@ -109,18 +210,29 @@ final class Route_Rule {
 	 * @phpstan-param list<string> $methods
 	 */
 	public function __construct(
-		public readonly string $status = self::STATUS_DEFAULT,
-		public readonly string $match = self::MATCH_REGISTERED, // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.matchFound -- Public field name mandated by the rule schema.
-		public readonly ?int $ttl = null,
-		public readonly string $param_mode = self::PARAM_REGISTERED,
-		public readonly array $ignore_params = [],
-		public readonly array $bypass_params = [],
-		public readonly array $vary_headers = [],
-		public readonly array $flush_post_types = [],
-		public readonly array $flush_taxonomies = [],
-		public readonly array $input_errors = [],
-		public readonly array $methods = self::DEFAULT_METHODS
+		string $status = self::STATUS_DEFAULT,
+		string $match = self::MATCH_REGISTERED, // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.matchFound -- Public field name mandated by the rule schema.
+		?int $ttl = null,
+		string $param_mode = self::PARAM_REGISTERED,
+		array $ignore_params = [],
+		array $bypass_params = [],
+		array $vary_headers = [],
+		array $flush_post_types = [],
+		array $flush_taxonomies = [],
+		array $input_errors = [],
+		array $methods = self::DEFAULT_METHODS
 	) {
+		$this->status           = $status;
+		$this->match            = $match;
+		$this->ttl              = $ttl;
+		$this->param_mode       = $param_mode;
+		$this->ignore_params    = $ignore_params;
+		$this->bypass_params    = $bypass_params;
+		$this->vary_headers     = $vary_headers;
+		$this->flush_post_types = $flush_post_types;
+		$this->flush_taxonomies = $flush_taxonomies;
+		$this->input_errors     = $input_errors;
+		$this->methods          = $methods;
 	}
 
 	/**

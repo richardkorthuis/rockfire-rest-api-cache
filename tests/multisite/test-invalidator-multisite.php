@@ -113,16 +113,20 @@ class Test_Invalidator_Multisite extends Rfrac_Test_Case {
 	}
 
 	public function test_the_container_invalidator_uses_the_container_store_of_each_blog(): void {
-		$blog_id = self::factory()->blog->create();
-		$plugin  = new Plugin();
-		$resolve = ( new ReflectionProperty( Invalidator::class, 'store' ) )->getValue( $plugin->invalidator() );
+		$blog_id  = self::factory()->blog->create();
+		$plugin   = new Plugin();
+		$property = new ReflectionProperty( Invalidator::class, 'store' );
+		$property->setAccessible( true );
+		$resolve = $property->getValue( $plugin->invalidator() );
 
 		$main = $resolve();
 		switch_to_blog( $blog_id );
 		$other = $resolve();
 		restore_current_blog();
 
-		$stores = ( new ReflectionProperty( Plugin::class, 'stores' ) )->getValue( $plugin );
+		$property = new ReflectionProperty( Plugin::class, 'stores' );
+		$property->setAccessible( true );
+		$stores = $property->getValue( $plugin );
 		$this->assertSame( $main, $stores[ get_current_blog_id() ] );
 		$this->assertSame( $other, $stores[ $blog_id ] );
 		$this->assertEqualsCanonicalizing( array( $blog_id, get_current_blog_id() ), array_keys( $stores ) );

@@ -157,7 +157,7 @@ class Test_E2e_Request_Methods extends Rfrac_E2e_Test_Case {
 
 		$h->request( self::URI, array(), array(), 'PUT', '{"q":"alpha"}', 'application/json' );
 		$this->assertFalse( $h->lookup(), 'A PUT of the same body is not served the POST entry.' );
-		$this->assertSame( Bypass_Reason::METHOD, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::METHOD(), Request_State::decision()->reason );
 		$this->assertNotSame( '', $h->serve( self::ROUTE, array( $this, 'register_search_route' ) ) );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), 'Nothing is stored for the PUT.' );
@@ -177,7 +177,7 @@ class Test_E2e_Request_Methods extends Rfrac_E2e_Test_Case {
 		foreach ( array( 'POST', 'PUT', 'GET', '' ) as $override ) {
 			$this->post_json( $h, '{"q":"alpha"}', array( 'HTTP_X_HTTP_METHOD_OVERRIDE' => $override ) );
 			$this->assertFalse( $h->lookup(), "An override to '$override' is not served the entry of the same body." );
-			$this->assertSame( Bypass_Reason::METHOD_OVERRIDE, Request_State::decision()->reason, $override );
+			$this->assertSame( Bypass_Reason::METHOD_OVERRIDE(), Request_State::decision()->reason, $override );
 			$h->serve( self::ROUTE, array( $this, 'register_search_route' ) );
 			if ( 'POST' === $override ) {
 				// Core dispatches the request method itself, so the capture marks the policy's bypass.
@@ -220,7 +220,7 @@ class Test_E2e_Request_Methods extends Rfrac_E2e_Test_Case {
 		$this->configure_methods( array( 'POST' ) );
 		$h->request( self::URI );
 		$this->assertFalse( $h->lookup(), 'On a POST-only rule a GET is never served.' );
-		$this->assertSame( Bypass_Reason::METHOD, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::METHOD(), Request_State::decision()->reason );
 		$this->assertNoFailures();
 	}
 

@@ -440,12 +440,29 @@ final class Import_Page implements Page_Interface {
 			Finding::IMPORTED    => 4,
 		);
 
+		// PHP before 8.0 does not keep the order of equal elements, so the position in the input is part of the sort key.
+		$decorated = array();
+		foreach ( $findings as $index => $finding ) {
+			$decorated[] = array(
+				'rank'    => $rank[ $finding->status ] ?? 5,
+				'index'   => $index,
+				'finding' => $finding,
+			);
+		}
+
 		usort(
-			$findings,
-			static fn( Finding $a, Finding $b ): int => ( $rank[ $a->status ] ?? 5 ) <=> ( $rank[ $b->status ] ?? 5 )
+			$decorated,
+			static function ( array $a, array $b ): int {
+				return $a['rank'] === $b['rank'] ? $a['index'] <=> $b['index'] : $a['rank'] <=> $b['rank'];
+			}
 		);
 
-		return $findings;
+		return array_map(
+			static function ( array $entry ): Finding {
+				return $entry['finding'];
+			},
+			$decorated
+		);
 	}
 
 	/**
@@ -456,14 +473,19 @@ final class Import_Page implements Page_Interface {
 	 * @return string
 	 */
 	public static function status_label( string $status ): string {
-		return match ( $status ) {
-			Finding::IMPORTED    => __( 'Imported', 'rockfire-rest-api-cache' ),
-			Finding::KEPT        => __( 'Kept', 'rockfire-rest-api-cache' ),
-			Finding::ADJUSTED    => __( 'Adjusted', 'rockfire-rest-api-cache' ),
-			Finding::SKIPPED     => __( 'Skipped', 'rockfire-rest-api-cache' ),
-			Finding::UNSUPPORTED => __( 'Unsupported', 'rockfire-rest-api-cache' ),
-			default              => $status,
-		};
+		if ( Finding::IMPORTED === $status ) {
+			return __( 'Imported', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::KEPT === $status ) {
+			return __( 'Kept', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::ADJUSTED === $status ) {
+			return __( 'Adjusted', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::SKIPPED === $status ) {
+			return __( 'Skipped', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::UNSUPPORTED === $status ) {
+			return __( 'Unsupported', 'rockfire-rest-api-cache' );
+		}
+
+		return $status;
 	}
 
 	/**
@@ -474,13 +496,17 @@ final class Import_Page implements Page_Interface {
 	 * @return string
 	 */
 	public static function result_label( string $result ): string {
-		return match ( $result ) {
-			Import_Report::RESULT_COMPILED  => __( 'The settings are saved and the cache configuration is up to date.', 'rockfire-rest-api-cache' ),
-			Import_Report::RESULT_DEFERRED  => __( 'The settings are saved; the cache configuration is rebuilt on a later request.', 'rockfire-rest-api-cache' ),
-			Import_Report::RESULT_UNCHANGED => __( 'Nothing needed to change.', 'rockfire-rest-api-cache' ),
-			Import_Report::RESULT_FAILED    => __( 'The settings could not be saved.', 'rockfire-rest-api-cache' ),
-			default                         => $result,
-		};
+		if ( Import_Report::RESULT_COMPILED === $result ) {
+			return __( 'The settings are saved and the cache configuration is up to date.', 'rockfire-rest-api-cache' );
+		} elseif ( Import_Report::RESULT_DEFERRED === $result ) {
+			return __( 'The settings are saved; the cache configuration is rebuilt on a later request.', 'rockfire-rest-api-cache' );
+		} elseif ( Import_Report::RESULT_UNCHANGED === $result ) {
+			return __( 'Nothing needed to change.', 'rockfire-rest-api-cache' );
+		} elseif ( Import_Report::RESULT_FAILED === $result ) {
+			return __( 'The settings could not be saved.', 'rockfire-rest-api-cache' );
+		}
+
+		return $result;
 	}
 
 	/**
@@ -491,15 +517,21 @@ final class Import_Page implements Page_Interface {
 	 * @return string
 	 */
 	public static function group_title( string $group ): string {
-		return match ( $group ) {
-			Findings::GROUP_IMPORT     => __( 'Import', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_HOOKS      => __( 'Hooks', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_LOAD_ORDER => __( 'Load order', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_ENDPOINTS  => __( 'Endpoints', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_CLASSES    => __( 'Classes', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_NOTICE     => __( 'Notice', 'rockfire-rest-api-cache' ),
-			default                    => __( 'Other findings', 'rockfire-rest-api-cache' ),
-		};
+		if ( Findings::GROUP_IMPORT === $group ) {
+			return __( 'Import', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_HOOKS === $group ) {
+			return __( 'Hooks', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_LOAD_ORDER === $group ) {
+			return __( 'Load order', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_ENDPOINTS === $group ) {
+			return __( 'Endpoints', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_CLASSES === $group ) {
+			return __( 'Classes', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_NOTICE === $group ) {
+			return __( 'Notice', 'rockfire-rest-api-cache' );
+		}
+
+		return __( 'Other findings', 'rockfire-rest-api-cache' );
 	}
 
 	/**

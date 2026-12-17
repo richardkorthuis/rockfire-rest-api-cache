@@ -131,6 +131,34 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	private ?string $rule_key = null;
 
 	/**
+	 * Settings (route rules).
+	 *
+	 * @var Config
+	 */
+	private Config $config;
+
+	/**
+	 * List tags per route.
+	 *
+	 * @var Route_Tag_Map
+	 */
+	private Route_Tag_Map $map;
+
+	/**
+	 * The oEmbed tagger.
+	 *
+	 * @var Oembed_Tagger
+	 */
+	private Oembed_Tagger $oembed;
+
+	/**
+	 * Fallback parser of custom endpoint data.
+	 *
+	 * @var Shape_Parser
+	 */
+	private Shape_Parser $parser;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Config        $config Settings (route rules).
@@ -139,11 +167,15 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 * @param Shape_Parser  $parser Fallback parser of custom endpoint data.
 	 */
 	public function __construct(
-		private readonly Config $config,
-		private readonly Route_Tag_Map $map,
-		private readonly Oembed_Tagger $oembed,
-		private readonly Shape_Parser $parser
+		Config $config,
+		Route_Tag_Map $map,
+		Oembed_Tagger $oembed,
+		Shape_Parser $parser
 	) {
+		$this->config = $config;
+		$this->map    = $map;
+		$this->oembed = $oembed;
+		$this->parser = $parser;
 	}
 
 	/**
@@ -174,7 +206,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed
 	 */
-	public function on_main_dispatch( mixed $result = null ): mixed {
+	public function on_main_dispatch( $result = null ) {
 		$this->reset();
 		$this->rules       = null;
 		$this->dispatching = true;
@@ -205,7 +237,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return void
 	 */
-	public function on_registered_post_type( mixed $post_type = null ): void {
+	public function on_registered_post_type( $post_type = null ): void {
 		$this->map->flush();
 		if ( ! is_string( $post_type ) || 0 === did_action( 'rest_api_init' ) ) {
 			return;
@@ -223,7 +255,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return void
 	 */
-	public function on_registered_taxonomy( mixed $taxonomy = null ): void {
+	public function on_registered_taxonomy( $taxonomy = null ): void {
 		$this->map->flush();
 		if ( ! is_string( $taxonomy ) || 0 === did_action( 'rest_api_init' ) ) {
 			return;
@@ -243,7 +275,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_prepare_post( mixed $response, mixed $post = null, mixed $request = null ): mixed {
+	public function on_prepare_post( $response, $post = null, $request = null ) {
 		unset( $request );
 		try {
 			$this->tag_post( $response, $post );
@@ -269,7 +301,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return void
 	 */
-	private function tag_post( mixed $response, mixed $post ): void {
+	private function tag_post( $response, $post ): void {
 		if ( ! $post instanceof \WP_Post ) {
 			return;
 		}
@@ -323,7 +355,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_prepare_term( mixed $response, mixed $term = null, mixed $request = null ): mixed {
+	public function on_prepare_term( $response, $term = null, $request = null ) {
 		unset( $request );
 		try {
 			if ( $term instanceof \WP_Term ) {
@@ -344,7 +376,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_prepare_user( mixed $response, mixed $user = null, mixed $request = null ): mixed {
+	public function on_prepare_user( $response, $user = null, $request = null ) {
 		unset( $request );
 		try {
 			if ( $user instanceof \WP_User ) {
@@ -365,7 +397,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_prepare_comment( mixed $response, mixed $comment = null, mixed $request = null ): mixed {
+	public function on_prepare_comment( $response, $comment = null, $request = null ) {
 		unset( $request );
 		try {
 			if ( $comment instanceof \WP_Comment ) {
@@ -390,7 +422,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_before_callbacks( mixed $response, mixed $handler = null, mixed $request = null ): mixed {
+	public function on_before_callbacks( $response, $handler = null, $request = null ) {
 		unset( $handler );
 		try {
 			if ( $request instanceof \WP_REST_Request ) {
@@ -412,7 +444,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *
 	 * @return mixed The response, untouched.
 	 */
-	public function on_post_dispatch( mixed $result, mixed $server = null, mixed $request = null ): mixed {
+	public function on_post_dispatch( $result, $server = null, $request = null ) {
 		unset( $server );
 		if ( $result instanceof \WP_REST_Response && $request instanceof \WP_REST_Request ) {
 			$matched = $result->get_matched_route();
@@ -505,7 +537,7 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 *                       hook failed (the response must not be stored then).
 	 * @phpstan-return list<string>|null
 	 */
-	public function collect( \WP_REST_Request $request, mixed $data ): ?array {
+	public function collect( \WP_REST_Request $request, $data ): ?array {
 		$this->refusal = null;
 		try {
 			$this->add( array( Tags::route( $request->get_route() ) ), false );
@@ -529,11 +561,11 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 			$tags     = Tags::normalize_many( is_iterable( $filtered ) || is_string( $filtered ) ? $filtered : array_keys( $this->tags ) );
 
 			if ( $this->incomplete ) {
-				$this->refusal = Bypass_Reason::ERROR;
+				$this->refusal = Bypass_Reason::ERROR();
 				return null; // The failure was recorded when it happened.
 			}
 			if ( $this->overflow || count( $tags ) > $this->limit() ) {
-				$this->refusal = Bypass_Reason::TOO_MANY_TAGS;
+				$this->refusal = Bypass_Reason::TOO_MANY_TAGS();
 				Failure_Recorder::record( 'tags', 'Tag limit of ' . $this->limit() . ' exceeded on ' . $request->get_route() . '; the response was not stored.', $request->get_route(), false );
 				return null;
 			}
@@ -630,7 +662,8 @@ final class Rest_Tag_Collector implements Rule_Aware_Tag_Provider_Interface, Ref
 	 */
 	private function fail( \Throwable $e ): void {
 		$this->incomplete = true;
-		Failure_Recorder::record( 'tags', $e, (string) Request_State::context()?->route );
+		$context          = Request_State::context();
+		Failure_Recorder::record( 'tags', $e, null !== $context ? (string) $context->route : '' );
 	}
 
 	/**

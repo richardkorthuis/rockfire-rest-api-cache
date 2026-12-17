@@ -117,7 +117,7 @@ class Test_Mu_Installer_Multisite extends Rfrac_Test_Case {
 
 		$installer->maybe_repair_after_upgrade( null, array( 'type' => 'plugin', 'plugins' => array( self::BASENAME ) ) );
 
-		$this->assertSame( Mu_Status::MISSING, $installer->status() );
+		$this->assertSame( Mu_Status::MISSING(), $installer->status() );
 		$this->assertFileDoesNotExist( $installer->target_path() );
 	}
 }

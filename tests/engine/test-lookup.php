@@ -127,7 +127,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 
 		$this->assertTrue( Request_State::lookup_done() );
 		$this->assertFalse( Request_State::decision()->cacheable );
-		$this->assertSame( Bypass_Reason::METHOD, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::METHOD(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::cache_key() );
 	}
 
@@ -139,7 +139,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup()->run( $this->context(), $this->config_object() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 	}
 
 	public function test_coexistence_guard_blocks_a_hit(): void {
@@ -151,7 +151,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$lookup->run( $this->context(), $this->config_object() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::COEXISTENCE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::COEXISTENCE(), Request_State::decision()->reason );
 	}
 
 	public function test_exception_in_the_chain_is_recorded_as_bypass_and_swallowed(): void {
@@ -164,7 +164,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->assertTrue( Request_State::lookup_done() );
 		$this->assertFalse( Request_State::decision()->cacheable );
 		$this->assertNull( Request_State::cache_key() );
-		$this->assertSame( Bypass_Reason::ERROR, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ERROR(), Request_State::decision()->reason );
 		$this->assertSame( '', $this->output );
 	}
 
@@ -224,7 +224,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( $store, $fake )->run( $this->context(), $this->config_object() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertFalse( Request_State::decision()->cacheable );
 		$this->assertSame( array( 'decide', 'key', 'response' ), $fake->calls );
 	}
@@ -259,7 +259,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( null, $fake )->run( $this->context(), $this->config_object() );
 
 		$this->assertSame( array(), $fake->calls );
-		$this->assertSame( Bypass_Reason::METHOD, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::METHOD(), Request_State::decision()->reason );
 	}
 
 	public function test_a_throwing_hit_filter_set_is_recorded_as_a_bypass_and_never_serves(): void {
@@ -273,7 +273,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( null, $fake )->run( $this->context(), $this->config_object() );
 
 		$this->assertSame( '', $this->output );
-		$this->assertSame( Bypass_Reason::ERROR, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ERROR(), Request_State::decision()->reason );
 		$this->assertSame( 'lookup', \Rockfire\Rest_Api_Cache\Failure_Recorder::last()['context'] ?? null );
 	}
 
@@ -337,7 +337,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup()->run( $this->context(), $this->config_object() );
 		$recorder->stop();
 
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_flush_epoch/' ) );
 	}
@@ -365,7 +365,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( $store )->run( $this->context(), $this->config_object() );
 		$recorder->stop();
 
-		$this->assertSame( Bypass_Reason::ERROR, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ERROR(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_flush_epoch/' ) );
 	}
@@ -387,7 +387,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		}
 
 		$this->assertTrue( Request_State::lookup_done() );
-		$this->assertSame( Bypass_Reason::ERROR, Request_State::decision()->reason, 'Capture has no baseline to compare with.' );
+		$this->assertSame( Bypass_Reason::ERROR(), Request_State::decision()->reason, 'Capture has no baseline to compare with.' );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertNull( Request_State::cache_key() );
 		$this->assertSame( 'lookup', \Rockfire\Rest_Api_Cache\Failure_Recorder::last()['context'] ?? null );
@@ -415,7 +415,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( null, $fake )->run( $this->context(), $this->config_object() );
 		$recorder->stop();
 
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::cache_key() );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_flush_epoch/' ) );
@@ -432,7 +432,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 		$this->lookup( null, $fake )->run( $this->context(), $this->config_object() );
 		$recorder->stop();
 
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::flush_epoch() );
 		$this->assertSame( array(), $recorder->matching( '/rfrac_flush_epoch/' ) );
 	}
@@ -498,7 +498,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 
 		$this->lookup()->run( $this->context(), $this->config_object() );
 
-		$this->assertSame( Bypass_Reason::METHOD, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::METHOD(), Request_State::decision()->reason );
 		$this->assertTrue( Request_State::outdated_snapshot() );
 	}
 
@@ -540,7 +540,7 @@ class Test_Lookup extends Rfrac_Serving_Test_Case {
 
 		$this->lookup( $store )->run( $this->context(), $this->config_object() );
 
-		$this->assertSame( Bypass_Reason::ERROR, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ERROR(), Request_State::decision()->reason );
 		$this->assertFalse( Request_State::outdated_snapshot() );
 	}
 

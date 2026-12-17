@@ -106,7 +106,7 @@ class Test_Partial_Server extends Rfrac_Wc_E2e_Test_Case {
 		Request_State::reset();
 		$this->simulate( '/wp-json' . $route );
 		$this->set_rest_route( $route );
-		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+		Request_State::record_lookup( Request_Context::from_globals( 'wp-json' ), Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 
 		return $this->new_rest_server();
 	}
@@ -347,7 +347,8 @@ class Test_Partial_Server extends Rfrac_Wc_E2e_Test_Case {
 		$compiler->compile( $full );
 		$compiler->mark_stale();
 		$this->assertCount( 26, $this->catalog_keys_in_snapshot(), 'Precondition: the snapshot holds the catalog routes.' );
-		$this->assertSame( '', Compiled_Config::load()?->fingerprint(), 'Precondition: the snapshot is stale.' );
+		$snapshot = Compiled_Config::load();
+		$this->assertSame( '', null !== $snapshot ? $snapshot->fingerprint() : null, 'Precondition: the snapshot is stale.' );
 		$stale = get_option( Names::OPTION_CONFIG );
 
 		$plugin = new Plugin();

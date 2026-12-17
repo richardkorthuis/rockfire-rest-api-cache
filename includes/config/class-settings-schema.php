@@ -187,7 +187,7 @@ final class Settings_Schema {
 	 *
 	 * @return mixed The normalised value, or null when the value has the wrong type or is not allowed.
 	 */
-	public static function normalize_value( string $key, mixed $value, int $max_ttl ): mixed {
+	public static function normalize_value( string $key, $value, int $max_ttl ) {
 		$definitions = self::definitions();
 		if ( ! isset( $definitions[ $key ] ) ) {
 			return null;
@@ -220,7 +220,7 @@ final class Settings_Schema {
 	 * @return string|null The reason (invalid name, forbidden header, too many entries, wrong type); null when the
 	 *                     value is a valid list, and for a key that is not a list setting.
 	 */
-	public static function list_error( string $key, mixed $value ): ?string {
+	public static function list_error( string $key, $value ): ?string {
 		if ( 'list' !== ( self::definitions()[ $key ]['type'] ?? '' ) ) {
 			return null;
 		}
@@ -235,7 +235,7 @@ final class Settings_Schema {
 	 *
 	 * @return array{list:?list<string>,error:?string} The normalised list, or null and the reason.
 	 */
-	private static function parse_list( string $key, mixed $value ): array {
+	private static function parse_list( string $key, $value ): array {
 		$definition = self::definitions()[ $key ] ?? [];
 		$header     = self::ITEM_HEADER === ( $definition['item'] ?? self::ITEM_PARAM );
 		$max_items  = $definition['max_items'] ?? PHP_INT_MAX;
@@ -360,7 +360,7 @@ final class Settings_Schema {
 	 *
 	 * @return array<string,mixed>
 	 */
-	public static function resolve( mixed $stored ): array {
+	public static function resolve( $stored ): array {
 		return self::apply( is_array( $stored ) ? $stored : [], self::defaults(), new Validation_Result() );
 	}
 
@@ -384,7 +384,7 @@ final class Settings_Schema {
 	 *
 	 * @return bool|null Null when not boolean-like.
 	 */
-	public static function to_bool( mixed $value ): ?bool {
+	public static function to_bool( $value ): ?bool {
 		if ( is_bool( $value ) ) {
 			return $value;
 		}
@@ -410,7 +410,7 @@ final class Settings_Schema {
 	 *
 	 * @return int|null Null when not integer-like.
 	 */
-	public static function to_int( mixed $value ): ?int {
+	public static function to_int( $value ): ?int {
 		if ( is_int( $value ) ) {
 			return $value;
 		}

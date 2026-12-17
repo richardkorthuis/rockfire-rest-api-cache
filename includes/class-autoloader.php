@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * - a first segment `Admin` maps to the base directory `admin/`, anything else to `includes/`;
  * - every remaining namespace segment becomes a lowercase directory with `_` replaced by `-`;
  * - the class name `Foo_Bar` maps to `class-foo-bar.php`, `Foo_Interface` to `interface-foo.php`
- *   and `Foo_Trait` to `trait-foo.php` (enums use `class-*.php`).
+ *   and `Foo_Trait` to `trait-foo.php`.
  *
  * Uses no WordPress functions, so it works from the must-use phase and from `uninstall.php`.
  * A class whose file does not exist is silently ignored.

@@ -9,16 +9,36 @@
 
 namespace Rockfire\Rest_Api_Cache\Config;
 
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Read-only compiled form of a route rule, ready for matching at request time.
  *
- * Uses no WordPress functions (mu-plugin phase).
+ * Uses no WordPress functions (mu-plugin phase). The properties are private and read as `$route->key` through
+ * {@see Read_Only_Trait}; the request path reads the pattern through {@see self::regex()}, which skips the magic method.
  *
  * @since 1.0.0
+ *
+ * @property-read string                     $key            Route key (as in the settings).
+ * @property-read string                     $regex          Complete PCRE pattern (with delimiters) matching the REST route.
+ * @property-read int                        $ttl            Resolved TTL in seconds.
+ * @property-read string                     $param_mode     `registered` or `allow_all`.
+ * @property-read list<string>               $allowed_params Query parameters that take part in the cache key (registered mode).
+ * @property-read list<string>               $ignore_params  Query parameters ignored for the cache key.
+ * @property-read list<string>               $bypass_params  Query parameters that bypass the cache.
+ * @property-read list<string>               $vary_headers   Lowercase request header names that vary the cache key.
+ * @property-read bool                       $enabled        False for a negative entry: a route that is known but not cached.
+ * @property-read bool                       $visitor_varies True when the responses differ per visitor in a way the cache key does not capture.
+ * @property-read array<string,list<string>> $vary_cookies   Cookie name => allowed values; each cookie varies the cache key.
+ * @property-read string|null                $vary_cause     Why the vary declaration of the route was invalid, or null when it was not.
+ * @property-read list<string>               $methods        Request methods the route is cached for.
+ * @property-read bool                       $vary_invalid   Whether the vary declaration of the route was invalid: true exactly when `$vary_cause` is set.
  */
 final class Compiled_Route {
+
+	use Read_Only_Trait;
 
 	/**
 	 * The vary-cookie declaration of the route was invalid.
@@ -42,11 +62,109 @@ final class Compiled_Route {
 	public const VARY_MERGED_HEADERS = 'merged_headers';
 
 	/**
+	 * Route key (as in the settings).
+	 *
+	 * @var string
+	 */
+	private string $key;
+
+	/**
+	 * Complete PCRE pattern (with delimiters) matching the REST route.
+	 *
+	 * @var string
+	 */
+	private string $regex;
+
+	/**
+	 * Resolved TTL in seconds.
+	 *
+	 * @var int
+	 */
+	private int $ttl;
+
+	/**
+	 * `registered` or `allow_all`.
+	 *
+	 * @var string
+	 */
+	private string $param_mode;
+
+	/**
+	 * Query parameters that take part in the cache key (registered mode).
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $allowed_params;
+
+	/**
+	 * Query parameters ignored for the cache key.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $ignore_params;
+
+	/**
+	 * Query parameters that bypass the cache.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $bypass_params;
+
+	/**
+	 * Lowercase request header names that vary the cache key.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $vary_headers;
+
+	/**
+	 * False for a negative entry: a route that is known but not cached.
+	 *
+	 * @var bool
+	 */
+	private bool $enabled;
+
+	/**
+	 * True when the responses differ per visitor in a way the cache key does not capture.
+	 *
+	 * @var bool
+	 */
+	private bool $visitor_varies;
+
+	/**
+	 * Cookie name => allowed values; each cookie varies the cache key.
+	 *
+	 * @var array
+	 * @phpstan-var array<string,list<string>>
+	 */
+	private array $vary_cookies;
+
+	/**
+	 * Why the vary declaration of the route was invalid, or null when it was not.
+	 *
+	 * @var string|null
+	 * @phpstan-var self::VARY_*|null
+	 */
+	private ?string $vary_cause;
+
+	/**
+	 * Request methods the route is cached for.
+	 *
+	 * @var string[]
+	 * @phpstan-var list<string>
+	 */
+	private array $methods;
+
+	/**
 	 * Whether the vary declaration of the route was invalid: true exactly when `$vary_cause` is set.
 	 *
 	 * @var bool
 	 */
-	public readonly bool $vary_invalid;
+	private bool $vary_invalid;
 
 	/**
 	 * Constructor.
@@ -82,21 +200,44 @@ final class Compiled_Route {
 	 * @phpstan-param list<string> $methods
 	 */
 	public function __construct(
-		public readonly string $key,
-		public readonly string $regex,
-		public readonly int $ttl,
-		public readonly string $param_mode,
-		public readonly array $allowed_params,
-		public readonly array $ignore_params,
-		public readonly array $bypass_params,
-		public readonly array $vary_headers,
-		public readonly bool $enabled = true,
-		public readonly bool $visitor_varies = false,
-		public readonly array $vary_cookies = [],
-		public readonly ?string $vary_cause = null,
-		public readonly array $methods = Route_Rule::DEFAULT_METHODS
+		string $key,
+		string $regex,
+		int $ttl,
+		string $param_mode,
+		array $allowed_params,
+		array $ignore_params,
+		array $bypass_params,
+		array $vary_headers,
+		bool $enabled = true,
+		bool $visitor_varies = false,
+		array $vary_cookies = [],
+		?string $vary_cause = null,
+		array $methods = Route_Rule::DEFAULT_METHODS
 	) {
-		$this->vary_invalid = null !== $vary_cause;
+		$this->key            = $key;
+		$this->regex          = $regex;
+		$this->ttl            = $ttl;
+		$this->param_mode     = $param_mode;
+		$this->allowed_params = $allowed_params;
+		$this->ignore_params  = $ignore_params;
+		$this->bypass_params  = $bypass_params;
+		$this->vary_headers   = $vary_headers;
+		$this->enabled        = $enabled;
+		$this->visitor_varies = $visitor_varies;
+		$this->vary_cookies   = $vary_cookies;
+		$this->vary_cause     = $vary_cause;
+		$this->methods        = $methods;
+		$this->vary_invalid   = null !== $vary_cause;
+	}
+
+	/**
+	 * The complete PCRE pattern of the route, for the matching loop of the request path: a plain method call, so the
+	 * pattern is read without the `__get()` of {@see Read_Only_Trait}.
+	 *
+	 * @return string
+	 */
+	public function regex(): string {
+		return $this->regex;
 	}
 
 	/**
@@ -225,7 +366,7 @@ final class Compiled_Route {
 	 *
 	 * @return list<string> The supported methods, without duplicates, in {@see Route_Rule::METHODS} order.
 	 */
-	private static function read_methods( mixed $value ): array {
+	private static function read_methods( $value ): array {
 		if ( ! is_array( $value ) || [] === $value || ! array_is_list( $value ) ) {
 			return Route_Rule::DEFAULT_METHODS;
 		}
@@ -261,7 +402,7 @@ final class Compiled_Route {
 	 *
 	 * @return list<string>
 	 */
-	private static function strings( mixed $value ): array {
+	private static function strings( $value ): array {
 		if ( ! is_array( $value ) ) {
 			return [];
 		}

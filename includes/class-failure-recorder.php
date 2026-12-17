@@ -69,9 +69,9 @@ final class Failure_Recorder {
 	 *
 	 * @return void
 	 */
-	public static function record( string $context, \Throwable|string $error, string $subject = '', bool $clearable = true ): void {
+	public static function record( string $context, $error, string $subject = '', bool $clearable = true ): void {
 		try {
-			$message = $error instanceof \Throwable ? get_class( $error ) . ': ' . $error->getMessage() : $error;
+			$message = $error instanceof \Throwable ? get_class( $error ) . ': ' . $error->getMessage() : (string) $error;
 			$message = self::truncate( str_replace( array( "\r", "\n" ), ' ', $message ), self::MAX_MESSAGE_BYTES );
 
 			if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
@@ -105,6 +105,27 @@ final class Failure_Recorder {
 		} catch ( \Throwable $e ) {
 			unset( $e ); // Recording must never add a failure of its own.
 		}
+	}
+
+	/**
+	 * The message of the last PCRE error, in the words of PHP 8's `preg_last_error_msg()` (which PHP 7.4 lacks).
+	 *
+	 * Pure and hit-path safe: no option read, no `mb_*`; call it right after the failing `preg_*` call.
+	 *
+	 * @return string
+	 */
+	public static function preg_error_message(): string {
+		$messages = array(
+			PREG_NO_ERROR              => 'No error',
+			PREG_INTERNAL_ERROR        => 'Internal error',
+			PREG_BACKTRACK_LIMIT_ERROR => 'Backtrack limit exhausted',
+			PREG_RECURSION_LIMIT_ERROR => 'Recursion limit exhausted',
+			PREG_BAD_UTF8_ERROR        => 'Malformed UTF-8 characters, possibly incorrectly encoded',
+			PREG_BAD_UTF8_OFFSET_ERROR => 'The offset did not correspond to the beginning of a valid UTF-8 code point',
+			PREG_JIT_STACKLIMIT_ERROR  => 'JIT stack limit exhausted',
+		);
+
+		return $messages[ preg_last_error() ] ?? 'Unknown error';
 	}
 
 	/**

@@ -181,7 +181,7 @@ class Test_E2e_Serving extends Rfrac_E2e_Test_Case {
 
 		$h->request( '/wp-json/wp/v2/posts' );
 		$this->assertFalse( $h->lookup(), '/wp-json/ is no REST request without pretty permalinks.' );
-		$this->assertSame( Bypass_Reason::NOT_REST, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::NOT_REST(), Request_State::decision()->reason );
 	}
 
 	public function test_template_version_zero_leaves_serving_to_the_fallback_server(): void {
@@ -211,7 +211,7 @@ class Test_E2e_Serving extends Rfrac_E2e_Test_Case {
 		$this->block_by_coexistence();
 
 		$this->assertFalse( $h->lookup(), 'No hit while the original plugin is active.' );
-		$this->assertSame( Bypass_Reason::COEXISTENCE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::COEXISTENCE(), Request_State::decision()->reason );
 
 		$this->empty_tables();
 		$h->serve( '/wp/v2/posts' );
@@ -335,12 +335,12 @@ class Test_E2e_Serving extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served.' );
 		$this->assertSame( '', $h->output );
 		$this->assertSame( array(), $h->headers );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertSame( array(), $h->table_queries( 'SELECT' ), 'The cache is not even read.' );
 
 		$h->serve( '/wp/v2/posts' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
-		$this->assertSame( Bypass_Reason::FILTERED->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::FILTERED()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertSame( 1, Rfrac_Entry_Fixtures::count(), 'Nothing is stored.' );
 		$this->assertNoFailures();
 	}
@@ -362,10 +362,10 @@ class Test_E2e_Serving extends Rfrac_E2e_Test_Case {
 		$h->request( '/wp-json/wp/v2/posts' );
 
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 
 		$h->request( '/wp-json/wp/v2/posts', array( 'HTTP_AUTHORIZATION' => 'Bearer abc.def.ghi' ) );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason, 'The credential checks keep their own reason.' );
+		$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason, 'The credential checks keep their own reason.' );
 	}
 }

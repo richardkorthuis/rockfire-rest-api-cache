@@ -316,7 +316,7 @@ class Test_Security_Regression_Host extends Rfrac_E2e_Test_Case {
 	}
 
 	public function test_a_bypass_carries_no_host(): void {
-		$this->assertNull( Policy_Decision::bypass( Bypass_Reason::FILTERED )->host );
+		$this->assertNull( Policy_Decision::bypass( Bypass_Reason::FILTERED() )->host );
 
 		$context  = $this->request( '/wp-json/wp/v2/posts', array( 'server' => array( 'HTTP_HOST' => self::FOREIGN, 'HTTP_AUTHORIZATION' => 'Bearer abc.def.ghi' ) ) ); // phpcs:ignore WordPress.Arrays.MultipleStatementAlignment
 		$decision = $this->policy()->evaluate( $context, $this->posts_config() );

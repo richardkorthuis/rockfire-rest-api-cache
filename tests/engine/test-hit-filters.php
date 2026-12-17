@@ -103,7 +103,7 @@ class Test_Hit_Filters extends Rfrac_E2e_Test_Case {
 			$h->request( self::URI, $request[0], $request[1] );
 
 			$this->assertFalse( $h->lookup(), $label );
-			$this->assertSame( Bypass_Reason::CREDENTIALS, Request_State::decision()->reason, $label );
+			$this->assertSame( Bypass_Reason::CREDENTIALS(), Request_State::decision()->reason, $label );
 			$this->assertSame( '', $h->output, $label );
 			$this->assertSame( array(), $spy->calls, "$label: the lookup." );
 
@@ -123,12 +123,12 @@ class Test_Hit_Filters extends Rfrac_E2e_Test_Case {
 		$h->request( self::URI );
 		$this->prime();
 		$fake            = $this->fake( $h );
-		$fake->on_decide = static fn( Policy_Decision $decision ): Policy_Decision => Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+		$fake->on_decide = static fn( Policy_Decision $decision ): Policy_Decision => Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::cache_key() );
 		$this->assertSame( array( 'decide' ), $fake->calls );
 
@@ -191,7 +191,7 @@ class Test_Hit_Filters extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertNull( Request_State::cache_key() );
 		$this->assertSame( array( 'decide', 'key' ), $fake->calls );
 
@@ -200,7 +200,7 @@ class Test_Hit_Filters extends Rfrac_E2e_Test_Case {
 		$this->assertNotNull( $h->miss( '/wp/v2/posts' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'The capture stores nothing without a key.' );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
-		$this->assertSame( Bypass_Reason::FILTERED->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
+		$this->assertSame( Bypass_Reason::FILTERED()->value, $h->live_header( 'X-Rfrac-Cache-Reason' ) );
 		$this->assertNoFailures();
 	}
 
@@ -228,7 +228,7 @@ class Test_Hit_Filters extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup() );
 
 		$this->assertSame( '', $h->output );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertSame( array( 'decide', 'key', 'response' ), $fake->calls, 'A response that is not served asks nothing more.' );
 		$this->assertNoFailures();
 	}

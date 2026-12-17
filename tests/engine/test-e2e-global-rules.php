@@ -186,7 +186,7 @@ class Test_E2e_Global_Rules extends Rfrac_E2e_Test_Case {
 		$this->compile_site();
 		$this->request_things( $h, '?utm_source=a' );
 		$this->assertFalse( $h->lookup(), 'Without the global an unregistered parameter bypasses.' );
-		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::UNKNOWN_PARAM(), Request_State::decision()->reason );
 
 		$config = $this->compile_site( array( 'global_ignore_params' => array( 'utm_source' ) ) );
 		$this->assertSame( array( 'utm_source' ), $this->compiled_route( $config, self::THINGS )->ignore_params );
@@ -269,7 +269,7 @@ class Test_E2e_Global_Rules extends Rfrac_E2e_Test_Case {
 		$h = $this->harness( $path );
 		$this->request_things( $h, '?utm_source=a' );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::BYPASS_PARAM, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::BYPASS_PARAM(), Request_State::decision()->reason );
 
 		$h->serve( self::THINGS, array( $this, 'register_routes' ) );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
@@ -355,7 +355,7 @@ class Test_E2e_Global_Rules extends Rfrac_E2e_Test_Case {
 		$h = $this->harness( $path );
 		$this->request_things( $h );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::VISITOR_VARIES, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::VISITOR_VARIES(), Request_State::decision()->reason );
 		$h->serve( self::THINGS, array( $this, 'register_routes' ) );
 		$this->assertSame( 'BYPASS', $h->live_header( 'X-Rfrac-Cache' ) );
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );

@@ -155,7 +155,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 		$result = ( new Hit_Filter_Pass() )->decide( $decision, $context, $config );
 
 		$this->assertFalse( $result->cacheable );
-		$this->assertSame( Bypass_Reason::FILTERED, $result->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), $result->reason );
 		$this->assertSame( $decision->rule, $result->rule );
 		$this->assertSame( array( false ), $args, 'The filter gets the default `false` and nothing else.' );
 	}
@@ -189,7 +189,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 		$honoured = $this->config( null, array( 'allow_skip_cache' => true ) );
 		$result   = ( new Hit_Filter_Pass() )->decide( $decision, $context, $honoured );
 
-		$this->assertSame( Bypass_Reason::SKIP_CACHE, $result->reason );
+		$this->assertSame( Bypass_Reason::SKIP_CACHE(), $result->reason );
 		$this->assertSame( $decision->rule, $result->rule );
 		$this->assertSame( array( false, true ), $defaults );
 	}
@@ -206,7 +206,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 		$result = ( new Hit_Filter_Pass() )->decide( $decision, $context, $config );
 
 		$this->assertFalse( $result->cacheable );
-		$this->assertSame( Bypass_Reason::SKIP_CACHE, $result->reason );
+		$this->assertSame( Bypass_Reason::SKIP_CACHE(), $result->reason );
 	}
 
 	public function test_allow_skip_cache_is_only_asked_for_a_request_with_skip_cache(): void {
@@ -238,7 +238,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 
 		$result = ( new Hit_Filter_Pass() )->decide( $decision, $context, $config );
 
-		$this->assertSame( Bypass_Reason::FILTERED, $result->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), $result->reason );
 		$this->assertFalse( $asked );
 	}
 
@@ -249,7 +249,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 		$result = ( new Hit_Filter_Pass() )->decide( $decision, $context, $config );
 
 		$this->assertFalse( $result->cacheable );
-		$this->assertSame( Bypass_Reason::FILTERED, $result->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), $result->reason );
 		$this->assertSame( $decision->rule, $result->rule );
 		$this->assertRecorded( 'skip_caching' );
 	}
@@ -260,7 +260,7 @@ class Test_Hit_Filter_Pass extends Rfrac_Policy_Test_Case {
 
 		$result = ( new Hit_Filter_Pass() )->decide( $decision, $context, $config );
 
-		$this->assertSame( Bypass_Reason::FILTERED, $result->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), $result->reason );
 		$this->assertRecorded( 'allow_skip_cache' );
 	}
 

@@ -79,8 +79,9 @@ foreach ( $cli_groups as $cli_file => $cli_group ) {
 	}
 }
 
+// The value of every reason: each factory of Bypass_Reason returns `self::of( '<value>' )`.
 $reasons_file = (string) file_get_contents( $root . '/includes/request/class-bypass-reason.php' );
-preg_match_all( "/\bcase\s+[A-Z_]+\s*=\s*'([a-z_]+)'/", $reasons_file, $m );
+preg_match_all( "/\bfunction\s+[A-Z_]+\s*\(\s*\)\s*:\s*self\s*\{\s*return\s+self::of\(\s*'([a-z_]+)'\s*\)\s*;/", $reasons_file, $m );
 $bypass_reasons = $m[1];
 
 /**

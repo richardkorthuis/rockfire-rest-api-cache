@@ -26,7 +26,9 @@ if ( function_exists( "wp_rand" ) ) { echo "wp_rand exists"; exit( 1 ); }
 $repo = ( new ReflectionClass( \Rockfire\Rest_Api_Cache\Storage\Repository::class ) )->newInstanceWithoutConstructor();
 foreach ( array( \Rockfire\Rest_Api_Cache\Storage\Database_Store::class, \Rockfire\Rest_Api_Cache\Storage\Object_Cache_Store::class ) as $class ) {
 	$store = new $class( $repo, 10 );
-	$rng   = ( new ReflectionProperty( $class, "rng" ) )->getValue( $store );
+	$prop  = new ReflectionProperty( $class, "rng" );
+	$prop->setAccessible( true );
+	$rng   = $prop->getValue( $store );
 	$n     = $rng( 1, 10 );
 	if ( ! is_int( $n ) || $n < 1 || $n > 10 ) { echo "bad sample from $class"; exit( 1 ); }
 }

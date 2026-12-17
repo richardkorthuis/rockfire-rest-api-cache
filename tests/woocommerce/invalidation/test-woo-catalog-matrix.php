@@ -67,24 +67,28 @@ class Test_Woo_Catalog_Matrix extends Rfrac_Wc_Matrix_Test_Case {
 	 * @param string $case  Row id.
 	 */
 	public function test_catalog_matrix( string $store, string $case ): void {
-		$plan = match ( $case ) {
-			'C1'    => $this->plan_category_renamed(),
-			'C2'    => $this->plan_tag_renamed(),
-			'C3'    => $this->plan_brand_renamed(),
-			'C4'    => $this->plan_attribute_term_renamed(),
-			'C5'    => $this->plan_attribute_term_created(),
-			'C6'    => $this->plan_attribute_term_deleted(),
-			'C7'    => $this->plan_attribute_renamed(),
-			'C8'    => $this->plan_attribute_deleted(),
-			'C9'    => $this->plan_attribute_added(),
-			'C10'   => $this->plan_approved_review_inserted(),
-			'C11'   => $this->plan_held_review_inserted(),
-			'C12'   => $this->plan_approved_review_edited(),
-			'C13'   => $this->plan_product_out_of_stock(),
-			'C14'   => $this->plan_category_thumbnail_changed(),
-			'C15'   => $this->plan_category_order_set(),
-			default => throw new InvalidArgumentException( 'Unknown matrix row: ' . $case ),
-		};
+		// A plan builds its fixtures, so only the selected row's method is called.
+		$planners = array(
+			'C1'  => array( $this, 'plan_category_renamed' ),
+			'C2'  => array( $this, 'plan_tag_renamed' ),
+			'C3'  => array( $this, 'plan_brand_renamed' ),
+			'C4'  => array( $this, 'plan_attribute_term_renamed' ),
+			'C5'  => array( $this, 'plan_attribute_term_created' ),
+			'C6'  => array( $this, 'plan_attribute_term_deleted' ),
+			'C7'  => array( $this, 'plan_attribute_renamed' ),
+			'C8'  => array( $this, 'plan_attribute_deleted' ),
+			'C9'  => array( $this, 'plan_attribute_added' ),
+			'C10' => array( $this, 'plan_approved_review_inserted' ),
+			'C11' => array( $this, 'plan_held_review_inserted' ),
+			'C12' => array( $this, 'plan_approved_review_edited' ),
+			'C13' => array( $this, 'plan_product_out_of_stock' ),
+			'C14' => array( $this, 'plan_category_thumbnail_changed' ),
+			'C15' => array( $this, 'plan_category_order_set' ),
+		);
+		if ( ! isset( $planners[ $case ] ) ) {
+			throw new InvalidArgumentException( 'Unknown matrix row: ' . $case );
+		}
+		$plan = $planners[ $case ]();
 
 		foreach ( Store_Routes::CATALOG as $route ) {
 			$this->enable_route( $route );

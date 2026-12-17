@@ -98,7 +98,7 @@ class Test_Config_Compiler extends Rfrac_Test_Case {
 			false
 		);
 		$decision = ( new Cache_Policy( static fn(): bool => false ) )->evaluate( $context, $config );
-		return ! $decision->cacheable && Bypass_Reason::ROUTE_NOT_ENABLED === $decision->reason;
+		return ! $decision->cacheable && Bypass_Reason::ROUTE_NOT_ENABLED() === $decision->reason;
 	}
 
 	/**
@@ -1337,11 +1337,19 @@ class Test_Config_Compiler extends Rfrac_Test_Case {
 		return new class( $cookie_constants ) extends Config_Compiler {
 
 			/**
+			 * The stand-in constants.
+			 *
+			 * @var list<string>
+			 */
+			private array $cookie_constants;
+
+			/**
 			 * Constructor.
 			 *
 			 * @param list<string> $cookie_constants The constants' values.
 			 */
-			public function __construct( private readonly array $cookie_constants ) {
+			public function __construct( array $cookie_constants ) {
+				$this->cookie_constants = $cookie_constants;
 				parent::__construct();
 			}
 
@@ -1411,8 +1419,8 @@ class Test_Config_Compiler extends Rfrac_Test_Case {
 			$this->assertSame( array( 'my_login' ), $compiled->login_cookies() );
 			$this->assertSame( array( 'my_login' ), Compiled_Config::load()->login_cookies() );
 
-			$this->assert_lookup_decision( $h, $posts, array(), $login, Bypass_Reason::CREDENTIALS, 'Renamed login cookie' );
-			$this->assert_lookup_decision( $h, $with_nonce, $nonce, $login, Bypass_Reason::CREDENTIALS, 'Renamed login cookie next to a nonce' );
+			$this->assert_lookup_decision( $h, $posts, array(), $login, Bypass_Reason::CREDENTIALS(), 'Renamed login cookie' );
+			$this->assert_lookup_decision( $h, $with_nonce, $nonce, $login, Bypass_Reason::CREDENTIALS(), 'Renamed login cookie next to a nonce' );
 			$this->assert_lookup_decision( $h, $with_nonce, $nonce, array(), null, 'Control: the nonce alone is cacheable' );
 			$this->assert_lookup_decision( $h, $posts, array(), array( 'my_login_other' => 'x' ), null, 'Another cookie is no login cookie' );
 		} finally {
@@ -1430,16 +1438,21 @@ class Test_Config_Compiler extends Rfrac_Test_Case {
 	 */
 	private function login_cookie_names_of_a_site_defining( array $constants ): array {
 		$autoloader = dirname( __DIR__, 2 ) . '/includes/class-autoloader.php';
+		$compat     = ABSPATH . WPINC . '/compat.php';
 		$defines    = '';
 		foreach ( $constants as $constant => $value ) {
 			$defines .= 'define( ' . var_export( $constant, true ) . ', ' . var_export( $value, true ) . ' );' . "\n";
 		}
+		// The child process has no WordPress, so it gets core's PHP 8 polyfills (str_starts_with() and the like) from compat.php, as the plugin sees them on PHP 7.4.
 		$script = '<?php
 define( "ABSPATH", __DIR__ . "/" );
+require ' . var_export( $compat, true ) . ';
 ' . $defines . 'require ' . var_export( $autoloader, true ) . ';
 \Rockfire\Rest_Api_Cache\Autoloader::register();
 $compiler = ( new ReflectionClass( \Rockfire\Rest_Api_Cache\Config\Config_Compiler::class ) )->newInstanceWithoutConstructor();
-$names    = ( new ReflectionMethod( $compiler, "defined_login_cookies" ) )->invoke( $compiler );
+$method   = new ReflectionMethod( $compiler, "defined_login_cookies" );
+$method->setAccessible( true );
+$names    = $method->invoke( $compiler );
 echo json_encode( array( $names, \Rockfire\Rest_Api_Cache\Config\Config_Compiler::login_cookie_names( $names ) ) );
 ';
 		$file   = tempnam( sys_get_temp_dir(), 'rfrac' );
@@ -2149,6 +2162,7 @@ echo json_encode( array( $names, \Rockfire\Rest_Api_Cache\Config\Config_Compiler
 
 	public function test_a_url_without_a_parsable_host_yields_no_home_host(): void {
 		$method = new ReflectionMethod( Config_Compiler::class, 'home_host' );
+		$method->setAccessible( true );
 
 		foreach ( array( '', '/just/a/path', 'not a url', 'http:///' ) as $url ) {
 			$this->assertSame( '', $method->invoke( null, $url ), $url );

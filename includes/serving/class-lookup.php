@@ -42,6 +42,34 @@ defined( 'ABSPATH' ) || exit;
 final class Lookup {
 
 	/**
+	 * Request-phase policy.
+	 *
+	 * @var Cache_Policy
+	 */
+	private Cache_Policy $policy;
+
+	/**
+	 * Repository handed to the default store factory.
+	 *
+	 * @var Repository
+	 */
+	private Repository $repository;
+
+	/**
+	 * Writes a hit.
+	 *
+	 * @var Response_Writer
+	 */
+	private Response_Writer $writer;
+
+	/**
+	 * Optional opt-in pass that decides, keys and transforms hits; null for none.
+	 *
+	 * @var Hit_Filters_Interface|null
+	 */
+	private ?Hit_Filters_Interface $filters;
+
+	/**
 	 * Builds the cache key, `( Request_Context, Policy_Decision ): string`.
 	 *
 	 * @var \Closure
@@ -71,13 +99,18 @@ final class Lookup {
 	 * @phpstan-param (\Closure(Compiled_Config): Store_Interface)|null $store_factory
 	 */
 	public function __construct(
-		private readonly Cache_Policy $policy,
-		private readonly Repository $repository,
-		private readonly Response_Writer $writer,
+		Cache_Policy $policy,
+		Repository $repository,
+		Response_Writer $writer,
 		?\Closure $key_function = null,
 		?\Closure $store_factory = null,
-		private readonly ?Hit_Filters_Interface $filters = null
+		?Hit_Filters_Interface $filters = null
 	) {
+		$this->policy     = $policy;
+		$this->repository = $repository;
+		$this->writer     = $writer;
+		$this->filters    = $filters;
+
 		$this->key_function  = $key_function ?? static fn( Request_Context $context, Policy_Decision $decision ): string => Cache_Key::key( $context, $decision );
 		$this->store_factory = $store_factory ?? fn( Compiled_Config $config ): Store_Interface => Store_Factory::for_mode( $config->store_mode(), $this->repository, $config->hit_sampling() );
 	}
@@ -125,7 +158,7 @@ final class Lookup {
 
 		try {
 			if ( self::site_suspended() ) {
-				Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::DISABLED ), null );
+				Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::DISABLED() ), null );
 				return;
 			}
 			$decision = $this->policy->evaluate( $context, $config );
@@ -138,19 +171,19 @@ final class Lookup {
 					$key = $this->filters->key( $key, $context, $decision, $config );
 				}
 				if ( null === $key ) {
-					$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+					$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 				} else {
 					$store = ( $this->store_factory )( $config );
 					$hit   = $store->get( $key );
 					if ( null !== $hit && null !== $this->filters ) {
 						$hit = $this->filters->response( $hit, $context, $config );
 						if ( null === $hit ) {
-							$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED, $decision->rule );
+							$decision = Policy_Decision::bypass( Bypass_Reason::FILTERED(), $decision->rule );
 						}
 					}
 					if ( null !== $hit ) {
 						$this->record_hit( $store, $hit );
-						$cors = $this->filters?->cors( $context, $config );
+						$cors = null !== $this->filters ? $this->filters->cors( $context, $config ) : null;
 					} elseif ( $decision->cacheable ) {
 						// A miss that stays cacheable: the epoch seen here is what Capture compares at store time.
 						$epoch = $this->current_epoch();
@@ -159,7 +192,7 @@ final class Lookup {
 			}
 		} catch ( \Throwable $e ) {
 			Failure_Recorder::record( 'lookup', $e, (string) $context->route );
-			Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::ERROR ), null );
+			Request_State::record_lookup( $context, Policy_Decision::bypass( Bypass_Reason::ERROR() ), null );
 			return;
 		}
 

@@ -98,7 +98,7 @@ class Test_Endpoint_Bridge extends Rfrac_E2e_Test_Case {
 	 *
 	 * @throws RuntimeException Always.
 	 */
-	public static function throwing(): never {
+	public static function throwing(): void {
 		throw new RuntimeException( 'legacy callback failed' );
 	}
 
@@ -354,11 +354,11 @@ class Test_Endpoint_Bridge extends Rfrac_E2e_Test_Case {
 		$h = $this->harness( $path )->with_legacy();
 		$h->request( '/wp-json/wp/v2/posts' );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::ROUTE_NOT_ENABLED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ROUTE_NOT_ENABLED(), Request_State::decision()->reason );
 
 		$h->request( '/wp-json/wp/v2/posts/' . $post_id );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::ROUTE_NOT_ENABLED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::ROUTE_NOT_ENABLED(), Request_State::decision()->reason );
 	}
 
 	public function test_a_site_callback_of_rfrac_route_rules_overrides_the_bridge(): void {

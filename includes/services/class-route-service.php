@@ -239,7 +239,7 @@ class Route_Service {
 				return $item;
 			}
 			if ( false === $matched ) {
-				Failure_Recorder::record( 'routes', sprintf( 'The pattern of route %s could not be matched: %s', $item->route, preg_last_error_msg() ), $item->route, false );
+				Failure_Recorder::record( 'routes', sprintf( 'The pattern of route %s could not be matched: %s', $item->route, Failure_Recorder::preg_error_message() ), $item->route, false );
 			}
 		}
 		return null;
@@ -272,7 +272,7 @@ class Route_Service {
 	 *                              `rfrac_invalid_post_type`, `rfrac_invalid_taxonomy`,
 	 *                              `rfrac_save_failed` (the database write failed).
 	 */
-	public function save( string $route_id, array $input, ?int &$adjusted_ttl = null ): Route_Rule|\WP_Error {
+	public function save( string $route_id, array $input, ?int &$adjusted_ttl = null ) {
 		$adjusted_ttl = null;
 
 		$view = $this->find( $route_id );
@@ -331,7 +331,7 @@ class Route_Service {
 	 * @return bool|\WP_Error True when a stored rule was removed, false when there was nothing to reset, or an
 	 *                        error: `rfrac_route_not_found`, `rfrac_route_locked`, or the failed write's error.
 	 */
-	public function reset( string $route_id ): bool|\WP_Error {
+	public function reset( string $route_id ) {
 		$view = $this->find( $route_id );
 		if ( null === $view ) {
 			return new \WP_Error( 'rfrac_route_not_found', __( 'Unknown route.', 'rockfire-rest-api-cache' ) );
@@ -372,7 +372,7 @@ class Route_Service {
 	 * @param-out int $skipped
 	 * @param-out int $needs_methods
 	 */
-	public function set_status( array $route_ids, string $status, ?int &$skipped = null, ?int &$needs_methods = null ): int|\WP_Error {
+	public function set_status( array $route_ids, string $status, ?int &$skipped = null, ?int &$needs_methods = null ) {
 		$skipped       = 0;
 		$needs_methods = 0;
 		if ( ! in_array( $status, self::BULK_STATUSES, true ) ) {
@@ -468,7 +468,7 @@ class Route_Service {
 	 * @param-out int $skipped
 	 * @param-out int $needs_methods
 	 */
-	public function enable_preset( string $key, ?int &$skipped = null, ?int &$needs_methods = null ): int|\WP_Error {
+	public function enable_preset( string $key, ?int &$skipped = null, ?int &$needs_methods = null ) {
 		$skipped       = 0;
 		$needs_methods = 0;
 		$presets       = $this->presets();
@@ -492,7 +492,7 @@ class Route_Service {
 	 *
 	 * @param-out int $skipped
 	 */
-	public function disable_preset( string $key, ?int &$skipped = null ): int|\WP_Error {
+	public function disable_preset( string $key, ?int &$skipped = null ) {
 		$skipped = 0;
 		$presets = $this->presets();
 		if ( ! isset( $presets[ $key ] ) ) {

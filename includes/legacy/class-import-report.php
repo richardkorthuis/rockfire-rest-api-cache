@@ -10,6 +10,7 @@
 namespace Rockfire\Rest_Api_Cache\Legacy;
 
 use Rockfire\Rest_Api_Cache\Config\Validation_Result;
+use Rockfire\Rest_Api_Cache\Read_Only_Trait;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,11 +21,21 @@ defined( 'ABSPATH' ) || exit;
  * Every finding's subject is the identifier of the original it is about (an option, a constant, a hook, or an
  * entry of an option such as `option[namespace][endpoint]`).
  *
+ * The fields are private and read as properties through {@see Read_Only_Trait}.
+ *
  * @since 1.0.0
+ *
+ * @property-read list<Finding>          $findings   The findings, in the order the import made them.
+ * @property-read array<string,int>      $counts     The number of findings per status, for each of {@see Finding::STATUSES}.
+ * @property-read string                 $result     One of {@see self::RESULTS}.
+ * @property-read Validation_Result|null $validation The result of the settings save; null when nothing was saved (a dry run, or nothing found).
+ * @property-read bool                   $dry_run    Whether the run was a dry run.
  *
  * @phpstan-import-type FindingData from Finding
  */
 final class Import_Report {
+
+	use Read_Only_Trait;
 
 	/**
 	 * Result: the settings were written and the configuration compiled.
@@ -87,35 +98,35 @@ final class Import_Report {
 	 *
 	 * @var list<Finding>
 	 */
-	public readonly array $findings;
+	private array $findings;
 
 	/**
 	 * The number of findings per status, for each of {@see Finding::STATUSES}.
 	 *
 	 * @var array<string,int>
 	 */
-	public readonly array $counts;
+	private array $counts;
 
 	/**
 	 * One of {@see self::RESULTS}.
 	 *
 	 * @var string
 	 */
-	public readonly string $result;
+	private string $result;
 
 	/**
 	 * The result of the settings save; null when nothing was saved (a dry run, or nothing found).
 	 *
 	 * @var Validation_Result|null
 	 */
-	public readonly ?Validation_Result $validation;
+	private ?Validation_Result $validation;
 
 	/**
 	 * Whether the run was a dry run.
 	 *
 	 * @var bool
 	 */
-	public readonly bool $dry_run;
+	private bool $dry_run;
 
 	/**
 	 * Create the report.

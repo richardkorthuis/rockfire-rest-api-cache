@@ -64,17 +64,17 @@ $rfrac_datetime = static function ( ?int $timestamp ): string {
 };
 $rfrac_yes_no   = static fn( bool $value ): string => $value ? __( 'Yes', 'rockfire-rest-api-cache' ) : __( 'No', 'rockfire-rest-api-cache' );
 
-if ( Mu_Status::CURRENT === $status->mu_status ) {
+if ( Mu_Status::CURRENT() === $status->mu_status ) {
 	$rfrac_mode_label = __( 'Early', 'rockfire-rest-api-cache' );
 	$rfrac_mode_class = 'success';
-} elseif ( Mu_Status::OUTDATED === $status->mu_status ) {
+} elseif ( Mu_Status::OUTDATED() === $status->mu_status ) {
 	$rfrac_mode_label = __( 'Outdated', 'rockfire-rest-api-cache' );
 	$rfrac_mode_class = 'warning';
 } else {
 	$rfrac_mode_label = __( 'Fallback', 'rockfire-rest-api-cache' );
 	$rfrac_mode_class = 'warning';
 }
-$rfrac_not_early   = Mu_Status::CURRENT !== $status->mu_status;
+$rfrac_not_early   = Mu_Status::CURRENT() !== $status->mu_status;
 $rfrac_last        = $status->last_maintenance;
 $rfrac_file_mods   = Mu_Installer::file_mods_allowed();
 $rfrac_can_install = Mu_Installer::current_user_can_install();
@@ -86,7 +86,7 @@ $rfrac_can_install = Mu_Installer::current_user_can_install();
 			<td>
 				<span class="rfrac-badge rfrac-badge--<?php echo esc_attr( $rfrac_mode_class ); ?>"><?php echo esc_html( $rfrac_mode_label ); ?></span>
 				<?php if ( $rfrac_not_early ) : ?>
-					<?php if ( Mu_Status::DISABLED === $status->mu_status ) : ?>
+					<?php if ( Mu_Status::DISABLED() === $status->mu_status ) : ?>
 						<p class="rfrac-help"><?php echo esc_html( Mu_Help::reason( 'disabled' ) ); ?></p>
 					<?php else : ?>
 						<p><?php esc_html_e( 'Install the must-use file to serve cache hits early.', 'rockfire-rest-api-cache' ); ?></p>

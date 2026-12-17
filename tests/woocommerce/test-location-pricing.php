@@ -207,10 +207,10 @@ class Test_Location_Pricing extends Rfrac_Wc_E2e_Test_Case {
 	private function assert_not_served_or_stored( Rfrac_Serving_Harness $h, string $route ): void {
 		$this->visit( $h, $route );
 		$this->assertFalse( $h->lookup(), $route . ': the primed entry is not served.' );
-		$this->assertSame( Bypass_Reason::VISITOR_VARIES, Request_State::decision()->reason, $route );
+		$this->assertSame( Bypass_Reason::VISITOR_VARIES(), Request_State::decision()->reason, $route );
 
 		$h->serve( $route );
-		$this->assert_bypass( $h, $route, Bypass_Reason::VISITOR_VARIES, 1 );
+		$this->assert_bypass( $h, $route, Bypass_Reason::VISITOR_VARIES(), 1 );
 		$this->assertNoFailures();
 	}
 
@@ -330,7 +330,7 @@ class Test_Location_Pricing extends Rfrac_Wc_E2e_Test_Case {
 		$this->hook_location_filter();
 		$this->assertNotNull( $h->miss( $route ) );
 
-		$this->assert_bypass( $h, $route, Bypass_Reason::FILTERED );
+		$this->assert_bypass( $h, $route, Bypass_Reason::FILTERED() );
 		$this->assertNoFailures();
 	}
 
@@ -349,7 +349,7 @@ class Test_Location_Pricing extends Rfrac_Wc_E2e_Test_Case {
 		WC()->customer = new WC_Customer();
 		$this->assertNotNull( $h->miss( $route ) );
 
-		$this->assert_bypass( $h, $route, Bypass_Reason::FILTERED );
+		$this->assert_bypass( $h, $route, Bypass_Reason::FILTERED() );
 		$this->assertNoFailures();
 	}
 

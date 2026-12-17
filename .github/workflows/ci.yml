@@ -3,6 +3,8 @@ name: CI
 # In a public repository every run uses the full PHPUnit matrix (Actions are free there). In a private one,
 # pull requests and pushes to main run a slim job set and the full matrix runs on demand (workflow_dispatch,
 # or a pull request with the `full-ci` label). The deploy workflow calls this one before a release.
+# Both matrices start with the PHP 7.4 / WordPress 6.6 leg, the minimum the plugin declares: it begins with a
+# `php -l` sweep over every PHP file of the release and the tests, and it gates every run, a release included.
 on:
   push:
     branches: [ main ]
@@ -54,10 +56,10 @@ jobs:
           fi
           if [ "$FULL_CI_ALWAYS" = "true" ] || [ "$EVENT" = "workflow_dispatch" ] || [ "$HAS_FULL_CI_LABEL" = "true" ]; then
             echo 'Full matrix.'
-            echo 'phpunit={"include":[{"php":"8.1","wp":"6.6","coverage":false},{"php":"8.1","wp":"latest","coverage":false},{"php":"8.2","wp":"latest","coverage":false},{"php":"8.3","wp":"latest","coverage":false},{"php":"8.4","wp":"latest","coverage":true}]}' >> "$GITHUB_OUTPUT"
+            echo 'phpunit={"include":[{"php":"7.4","wp":"6.6","coverage":false},{"php":"8.1","wp":"6.6","coverage":false},{"php":"8.1","wp":"latest","coverage":false},{"php":"8.2","wp":"latest","coverage":false},{"php":"8.3","wp":"latest","coverage":false},{"php":"8.4","wp":"latest","coverage":true}]}' >> "$GITHUB_OUTPUT"
           else
             echo 'Slim matrix.'
-            echo 'phpunit={"include":[{"php":"8.1","wp":"6.6","coverage":false},{"php":"8.4","wp":"latest","coverage":true}]}' >> "$GITHUB_OUTPUT"
+            echo 'phpunit={"include":[{"php":"7.4","wp":"6.6","coverage":false},{"php":"8.1","wp":"6.6","coverage":false},{"php":"8.4","wp":"latest","coverage":true}]}' >> "$GITHUB_OUTPUT"
           fi
 
   lint:
@@ -118,6 +120,28 @@ jobs:
           coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
           tools: composer
           extensions: mysqli, zip
+
+      # The release declares PHP 7.4 as its minimum: every PHP file of the release and of the tests must
+      # parse there. The sweep covers the files git tracks, so vendor/ is never in it, and leaves out bin/ and scripts/,
+      # development tools that stay on PHP 8.
+      - name: Lint every PHP file on PHP 7.4 (php -l sweep)
+        if: ${{ matrix.php == '7.4' }}
+        run: |
+          echo "PHP version: $(php -r 'echo PHP_VERSION;')"
+          git ls-files -z -- '*.php' ':!bin' ':!scripts' > "$RUNNER_TEMP/php-files.list"
+          count=$(tr -cd '\0' < "$RUNNER_TEMP/php-files.list" | wc -c)
+          echo "PHP files to lint: $count"
+          if [ "$count" -lt 390 ]; then
+            echo "The file list holds $count PHP files, fewer than the 390 expected: the sweep would miss files." >&2
+            exit 1
+          fi
+          # xargs exits non-zero when any php -l run does; that exit status decides, the grep only shortens the log.
+          if ! xargs -0 -n 1 php -l < "$RUNNER_TEMP/php-files.list" > "$RUNNER_TEMP/php-lint.log" 2>&1; then
+            grep -v '^No syntax errors detected' "$RUNNER_TEMP/php-lint.log" || true
+            echo "php -l failed on PHP 7.4." >&2
+            exit 1
+          fi
+          echo "All $count PHP files parse on PHP $(php -r 'echo PHP_VERSION;')."
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -264,7 +288,7 @@ jobs:
           strict: true
 
   activation:
-    name: Clean-site activation (WP 6.6, PHP 8.1, WP_DEBUG)
+    name: Clean-site activation (WP 6.6, PHP 7.4, WP_DEBUG)
     needs: [ setup, lint ]
     if: needs.setup.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -293,6 +317,22 @@ jobs:
 
       - name: Build the plugin zip
         run: php bin/build-zip.php
+
+      # The build script stays on PHP 8; the site, WP-CLI and the built-in server of the check run on PHP 7.4.
+      - name: Set up PHP 7.4 for the activation check
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          coverage: none
+          extensions: mysqli, zip
+
+      - name: Check that php on the PATH is PHP 7.4
+        run: |
+          php -v
+          if ! php -r 'exit( PHP_MAJOR_VERSION === 7 && PHP_MINOR_VERSION === 4 ? 0 : 1 );'; then
+            echo "php on the PATH is PHP $(php -r 'echo PHP_VERSION;'), not 7.4." >&2
+            exit 1
+          fi
 
       # GitHub release downloads sometimes answer 504 for minutes at a time: keep the checksummed WP-CLI phar the
       # script downloads in the Actions cache, keyed on the version the script pins.

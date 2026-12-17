@@ -1084,7 +1084,7 @@ class Plugin {
 	 * @return Cache_Policy
 	 */
 	public function policy(): Cache_Policy {
-		return $this->policy ??= new Cache_Policy( Coexistence_Guard::is_blocked( ... ) );
+		return $this->policy ??= new Cache_Policy( \Closure::fromCallable( array( Coexistence_Guard::class, 'is_blocked' ) ) );
 	}
 
 	/**
@@ -1306,16 +1306,27 @@ class Plugin {
 		if ( Invalidation\Invalidator::class === $listener_class ) {
 			return $this->invalidator();
 		}
-		$listener = $this->listeners[ $listener_class ] ??= match ( $listener_class ) {
-			Invalidation\Post_Events::class    => new Invalidation\Post_Events( $this->invalidator(), $this->relevance() ),
-			Invalidation\Option_Events::class  => new Invalidation\Option_Events( $this->invalidator() ),
-			Invalidation\Term_Events::class    => new Invalidation\Term_Events( $this->invalidator(), $this->relevance(), new Invalidation\Term_Ancestry() ),
-			Invalidation\User_Events::class    => new Invalidation\User_Events( $this->invalidator() ),
-			Invalidation\Comment_Events::class => new Invalidation\Comment_Events( $this->invalidator() ),
-			Invalidation\Meta_Events::class    => new Invalidation\Meta_Events( $this->invalidator(), $this->relevance() ),
-			Maintenance\Admin_Trigger::class   => new Maintenance\Admin_Trigger( $this->maintenance() ),
-			default                            => throw new \InvalidArgumentException( sprintf( 'Not an engine listener: %s', esc_html( $listener_class ) ) ),
-		};
+		if ( isset( $this->listeners[ $listener_class ] ) ) {
+			return $this->listeners[ $listener_class ];
+		}
+		if ( Invalidation\Post_Events::class === $listener_class ) {
+			$listener = new Invalidation\Post_Events( $this->invalidator(), $this->relevance() );
+		} elseif ( Invalidation\Option_Events::class === $listener_class ) {
+			$listener = new Invalidation\Option_Events( $this->invalidator() );
+		} elseif ( Invalidation\Term_Events::class === $listener_class ) {
+			$listener = new Invalidation\Term_Events( $this->invalidator(), $this->relevance(), new Invalidation\Term_Ancestry() );
+		} elseif ( Invalidation\User_Events::class === $listener_class ) {
+			$listener = new Invalidation\User_Events( $this->invalidator() );
+		} elseif ( Invalidation\Comment_Events::class === $listener_class ) {
+			$listener = new Invalidation\Comment_Events( $this->invalidator() );
+		} elseif ( Invalidation\Meta_Events::class === $listener_class ) {
+			$listener = new Invalidation\Meta_Events( $this->invalidator(), $this->relevance() );
+		} elseif ( Maintenance\Admin_Trigger::class === $listener_class ) {
+			$listener = new Maintenance\Admin_Trigger( $this->maintenance() );
+		} else {
+			throw new \InvalidArgumentException( sprintf( 'Not an engine listener: %s', esc_html( $listener_class ) ) );
+		}
+		$this->listeners[ $listener_class ] = $listener;
 		return $listener;
 	}
 

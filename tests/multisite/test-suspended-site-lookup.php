@@ -136,7 +136,7 @@ class Test_Suspended_Site_Lookup extends Rfrac_E2e_Test_Case {
 			$this->assertSame( array(), $h->headers, $label );
 			$this->assertTrue( Request_State::lookup_done(), $label );
 			$this->assertFalse( Request_State::decision()->cacheable, $label );
-			$this->assertSame( Bypass_Reason::DISABLED, Request_State::decision()->reason, $label );
+			$this->assertSame( Bypass_Reason::DISABLED(), Request_State::decision()->reason, $label );
 			$this->assertNull( Request_State::cache_key(), $label );
 			$this->assertNull( Request_State::flush_epoch(), $label );
 			$this->assertSame( array(), $h->table_queries(), $label . ': no cache table was read.' );

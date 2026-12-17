@@ -70,7 +70,9 @@ class Test_Shim_Caching extends Rfrac_E2e_Test_Case {
 		$this->flushed    = array();
 		$this->stored     = array();
 		Shim_Notice::reset();
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		$this->configure( array( 'store_mode' => 'database' ) );
 		// A response with posts is stored; an empty result set never is.
 		self::factory()->post->create_many( 3 );
@@ -112,7 +114,9 @@ class Test_Shim_Caching extends Rfrac_E2e_Test_Case {
 	public function tear_down() {
 		Api::register( $this->booted );
 		Shim_Notice::reset();
-		( new ReflectionProperty( Plugin::class, 'stores' ) )->setValue( Plugin::instance(), array() );
+		$stores = new ReflectionProperty( Plugin::class, 'stores' );
+		$stores->setAccessible( true );
+		$stores->setValue( Plugin::instance(), array() );
 		parent::tear_down();
 	}
 
@@ -401,7 +405,9 @@ class Test_Shim_Caching extends Rfrac_E2e_Test_Case {
 	 * @return void
 	 */
 	private function bind_api_to( Rfrac_Serving_Harness $h ): void {
-		$plugin = ( new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' ) )->getValue( $h );
+		$property = new ReflectionProperty( Rfrac_Serving_Harness::class, 'plugin' );
+		$property->setAccessible( true );
+		$plugin = $property->getValue( $h );
 		$this->assertInstanceOf( Plugin::class, $plugin );
 		Api::register( new Api( $plugin->invalidator(), $plugin->tag_provider() ) );
 	}

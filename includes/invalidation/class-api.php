@@ -114,7 +114,10 @@ final class Api {
 	 *
 	 * @return array{0:list<string>,1:bool} The valid tags (unique, sorted) and whether every input tag was valid.
 	 */
-	public static function parse_tags( string|iterable $tags ): array {
+	public static function parse_tags( $tags ): array {
+		if ( ! is_iterable( $tags ) ) {
+			$tags = (string) $tags; // As the former `string|iterable` declaration did for a scalar.
+		}
 		$candidates = $tags;
 		if ( is_string( $tags ) ) {
 			$split      = preg_split( '/[\s,]+/', $tags, -1, PREG_SPLIT_NO_EMPTY );

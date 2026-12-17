@@ -68,7 +68,7 @@ class Plugin_Change {
 	 *
 	 * @throws \RuntimeException When the full-flush epoch of the current site cannot be read (not a network-wide walk).
 	 */
-	public function on_plugin_changed( mixed $plugin = '', mixed $network_wide = false ): void {
+	public function on_plugin_changed( $plugin = '', $network_wide = false ): void {
 		if ( ! is_string( $plugin ) || '' === $plugin || $this->own_basename === $plugin ) {
 			return;
 		}

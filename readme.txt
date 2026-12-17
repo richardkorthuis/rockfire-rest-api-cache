@@ -3,8 +3,8 @@ Contributors: rockfire
 Tags: cache, rest api, performance, headless, api
 Requires at least: 6.6
 Tested up to: 7.2
-Requires PHP: 8.1
-Stable tag: 1.1.1
+Requires PHP: 7.4
+Stable tag: 1.2.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -312,6 +312,10 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 
 == Changelog ==
 
+= 1.2.0 =
+* Runs on PHP 7.4 and later; it required PHP 8.1 before. Caching behavior, settings and stored entries are unchanged.
+* `rfrac_flush_tag()` and `rfrac_tag_response()` now report a tags argument that is not a string or an array of strings with a `_doing_it_wrong()` notice and flush or tag nothing, instead of throwing a `TypeError`.
+
 = 1.1.1 =
 * Legacy import: an allowed endpoint of WP REST Cache now covers its own route and the routes below it, as WP REST Cache matches it since 2026.4.6 (`posts` no longer covers `posts-archive`). A route that only shares the prefix is reported as adjusted; disallowed endpoints still exclude every route they prefix.
 * The filters WP REST Cache added up to 2026.4.6 are listed as not supported, so a callback on one of them is reported.
@@ -338,6 +342,9 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 * Built from WP REST Cache 2026.3.1 (GPLv3): imports its settings on request, keeps its public classes and hooks working while it is absent, and pauses caching while it is active.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Lowers the minimum PHP version to 7.4. No changes to caching behavior.
 
 = 1.1.1 =
 Follows WP REST Cache 2026.4.6 in matching allowed endpoints on import, honours the CORS methods of WordPress 7.2 on cache hits and stores no response whose query parameters another plugin changed.

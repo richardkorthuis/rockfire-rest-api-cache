@@ -98,7 +98,7 @@ final class Cache_Policy {
 	/**
 	 * Constructor.
 	 *
-	 * @param \Closure $is_blocked Returns true when caching is blocked, e.g. `Coexistence_Guard::is_blocked(...)`.
+	 * @param \Closure $is_blocked Returns true when caching is blocked, e.g. `\Closure::fromCallable( array( Coexistence_Guard::class, 'is_blocked' ) )`.
 	 * @phpstan-param \Closure(): bool $is_blocked
 	 */
 	public function __construct( \Closure $is_blocked ) {
@@ -162,29 +162,29 @@ final class Cache_Policy {
 	private function decide( Request_Context $context, Compiled_Config $config, bool $check_method ): Policy_Decision {
 		// The RFRAC_DISABLE kill switch acts before the next recompile.
 		if ( ! $config->enabled() || Settings_Schema::kill_switch() ) {
-			return Policy_Decision::bypass( Bypass_Reason::DISABLED );
+			return Policy_Decision::bypass( Bypass_Reason::DISABLED() );
 		}
 		if ( true === ( $this->is_blocked )() ) {
-			return Policy_Decision::bypass( Bypass_Reason::COEXISTENCE );
+			return Policy_Decision::bypass( Bypass_Reason::COEXISTENCE() );
 		}
 		$route = $context->route;
 		if ( ! $context->is_rest || null === $route ) {
-			return Policy_Decision::bypass( Bypass_Reason::NOT_REST );
+			return Policy_Decision::bypass( Bypass_Reason::NOT_REST() );
 		}
 		// Core would dispatch another method than the one the request is keyed by: never serve or store it.
 		if ( $context->method_override ) {
-			return Policy_Decision::bypass( Bypass_Reason::METHOD_OVERRIDE );
+			return Policy_Decision::bypass( Bypass_Reason::METHOD_OVERRIDE() );
 		}
 		if ( [] !== self::credential_signals( $context, $config )
 			|| self::has_login_cookie( $context, $config )
 			|| $context->has_cookie_with_prefix( ...$config->bypass_cookie_prefixes() )
 			|| self::has_credential_header( $context, $config )
 		) {
-			return Policy_Decision::bypass( Bypass_Reason::CREDENTIALS );
+			return Policy_Decision::bypass( Bypass_Reason::CREDENTIALS() );
 		}
 		// A compile-time filter bypassed every request; the credential checks above keep their own reason.
 		if ( $config->bypass_all() ) {
-			return Policy_Decision::bypass( Bypass_Reason::FILTERED );
+			return Policy_Decision::bypass( Bypass_Reason::FILTERED() );
 		}
 
 		$params = $context->params;
@@ -204,52 +204,52 @@ final class Cache_Policy {
 			}
 		}
 		if ( strlen( $route ) > self::MAX_ROUTE_LENGTH ) {
-			return Policy_Decision::bypass( Bypass_Reason::ROUTE_TOO_LONG );
+			return Policy_Decision::bypass( Bypass_Reason::ROUTE_TOO_LONG() );
 		}
 
 		// The deny-list runs on the concrete route before matching, so no rule can make a denied route cacheable.
 		if ( Deny_List::is_denied( $route ) ) {
-			return Policy_Decision::bypass( Bypass_Reason::DENIED_ROUTE );
+			return Policy_Decision::bypass( Bypass_Reason::DENIED_ROUTE() );
 		}
 
 		$rule = $this->match( $route, $config );
 		if ( false === $rule ) {
-			return Policy_Decision::bypass( Bypass_Reason::ERROR );
+			return Policy_Decision::bypass( Bypass_Reason::ERROR() );
 		}
 		if ( null === $rule || ! $rule->enabled ) {
-			return Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED );
+			return Policy_Decision::bypass( Bypass_Reason::ROUTE_NOT_ENABLED() );
 		}
 		// The responses of this route differ per visitor in a way no cache key captures: never serve or store them.
 		if ( $rule->visitor_varies ) {
-			return Policy_Decision::bypass( Bypass_Reason::VISITOR_VARIES, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::VISITOR_VARIES(), $rule );
 		}
 		// Only the methods the route opted in to (GET by default); after the deny-list and the credential checks.
 		if ( $check_method && ! in_array( $context->method, $rule->methods, true ) ) {
-			return Policy_Decision::bypass( Bypass_Reason::METHOD, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::METHOD(), $rule );
 		}
 		$is_get = 'GET' === $context->method;
 		// Core reads a body ahead of the query for every method, so a GET that carries one is never keyed by it; a
 		// multipart, unsupported, invalid or too large non-GET body has no canonical form to key it by.
 		if ( $is_get ? $context->has_body : null !== $context->body_error ) {
-			return Policy_Decision::bypass( Bypass_Reason::BODY, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::BODY(), $rule );
 		}
 
 		foreach ( self::FORMAT_PARAMS as $name ) {
 			if ( array_key_exists( $name, $params ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::FORMAT_PARAM, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::FORMAT_PARAM(), $rule );
 			}
 		}
 
 		if ( array_key_exists( 'skip_cache', $params ) || array_key_exists( 'skip_cache', $body ) ) {
 			if ( $config->allow_skip_cache() ) {
-				return Policy_Decision::bypass( Bypass_Reason::SKIP_CACHE, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::SKIP_CACHE(), $rule );
 			}
 			unset( $params['skip_cache'], $body['skip_cache'] );
 		}
 
 		foreach ( $rule->bypass_params as $name ) {
 			if ( array_key_exists( $name, $params ) || array_key_exists( $name, $body ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::BYPASS_PARAM, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::BYPASS_PARAM(), $rule );
 			}
 		}
 
@@ -261,19 +261,19 @@ final class Cache_Policy {
 			$allowed = array_flip( array_merge( $rule->allowed_params, $config->universal_params() ) );
 			foreach ( array_keys( $params ) as $name ) {
 				if ( ! isset( $allowed[ (string) $name ] ) ) {
-					return Policy_Decision::bypass( Bypass_Reason::UNKNOWN_PARAM, $rule );
+					return Policy_Decision::bypass( Bypass_Reason::UNKNOWN_PARAM(), $rule );
 				}
 			}
 		}
 
 		if ( count( $params ) > $config->max_params() ) {
-			return Policy_Decision::bypass( Bypass_Reason::TOO_MANY_PARAMS, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::TOO_MANY_PARAMS(), $rule );
 		}
 		if ( $context->query_length > self::MAX_QUERY_LENGTH ) {
-			return Policy_Decision::bypass( Bypass_Reason::QUERY_TOO_LONG, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::QUERY_TOO_LONG(), $rule );
 		}
 		if ( ! self::is_utf8( $route ) || ! self::is_utf8_params( $params ) ) {
-			return Policy_Decision::bypass( Bypass_Reason::INVALID_ENCODING, $rule );
+			return Policy_Decision::bypass( Bypass_Reason::INVALID_ENCODING(), $rule );
 		}
 
 		$vary = [];
@@ -281,7 +281,7 @@ final class Cache_Policy {
 			// A header the context did not read (a snapshot recompiled after the lookup) is unknown, never absent: keying it
 			// as `''` would store the response under the variant of a request that lacks the header.
 			if ( ! $context->has_read_header( $name ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::ERROR, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::ERROR(), $rule );
 			}
 			$vary[ $name ] = $context->header( $name ) ?? '';
 		}
@@ -291,11 +291,11 @@ final class Cache_Policy {
 		foreach ( $rule->vary_cookies as $name => $allowed ) {
 			$name = (string) $name;
 			if ( ! array_key_exists( $name, $context->vary_cookies ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::VARY_COOKIE, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::VARY_COOKIE(), $rule );
 			}
 			$value = $context->vary_cookies[ $name ];
 			if ( null === $value || ( '' !== $value && ! in_array( $value, $allowed, true ) ) ) {
-				return Policy_Decision::bypass( Bypass_Reason::VARY_COOKIE, $rule );
+				return Policy_Decision::bypass( Bypass_Reason::VARY_COOKIE(), $rule );
 			}
 			$vary[ Vary_Cookies::key( $name ) ] = $value;
 		}
@@ -331,10 +331,10 @@ final class Cache_Policy {
 	 */
 	private static function non_public_reason( array $params ): ?Bypass_Reason {
 		if ( array_key_exists( 'context', $params ) && ! in_array( $params['context'], self::CACHEABLE_CONTEXTS, true ) ) {
-			return Bypass_Reason::CONTEXT;
+			return Bypass_Reason::CONTEXT();
 		}
 		if ( array_key_exists( 'status', $params ) && 'publish' !== $params['status'] ) {
-			return Bypass_Reason::STATUS_PARAM;
+			return Bypass_Reason::STATUS_PARAM();
 		}
 		return null;
 	}
@@ -366,38 +366,38 @@ final class Cache_Policy {
 		Compiled_Config $config
 	): ?Bypass_Reason {
 		if ( ! $decision->cacheable ) {
-			return $decision->reason ?? Bypass_Reason::FILTERED;
+			return $decision->reason ?? Bypass_Reason::FILTERED();
 		}
 		if ( 0 !== $user_id ) {
-			return Bypass_Reason::USER;
+			return Bypass_Reason::USER();
 		}
 		if ( 200 !== $status ) {
-			return Bypass_Reason::STATUS;
+			return Bypass_Reason::STATUS();
 		}
 		if ( $size > $config->max_payload_bytes() ) {
-			return Bypass_Reason::TOO_LARGE;
+			return Bypass_Reason::TOO_LARGE();
 		}
 		if ( $is_empty && ! $this->cache_empty_results( $decision ) ) {
-			return Bypass_Reason::EMPTY;
+			return Bypass_Reason::EMPTY();
 		}
 
 		$headers = self::normalise_headers( $response_headers );
 		if ( isset( $headers['set-cookie'] ) ) {
-			return Bypass_Reason::SET_COOKIE;
+			return Bypass_Reason::SET_COOKIE();
 		}
 		foreach ( $headers['cache-control'] ?? [] as $value ) {
 			// `no-cache` and `max-age=0` too: before WordPress 6.8 `wp_get_nocache_headers()` sends
 			// only `no-cache, must-revalidate, max-age=0`, and a shared cache must honour the intent.
 			if ( 1 === preg_match( '/(^|[\s,])(private|no-store|no-cache)([\s,=]|$)|(^|[\s,])max-age\s*=\s*0+([\s,]|$)/i', $value ) ) {
-				return Bypass_Reason::PRIVATE;
+				return Bypass_Reason::PRIVATE();
 			}
 		}
 
 		if ( $tag_count > self::MAX_TAGS ) {
-			return Bypass_Reason::TOO_MANY_TAGS;
+			return Bypass_Reason::TOO_MANY_TAGS();
 		}
 		if ( $entry_estimate >= self::entry_ceiling( $config ) ) {
-			return Bypass_Reason::ENTRY_CEILING;
+			return Bypass_Reason::ENTRY_CEILING();
 		}
 		return null;
 	}
@@ -438,9 +438,9 @@ final class Cache_Policy {
 	 *
 	 * @return Compiled_Route|null|false The rule, null when none matches, false when a regex failed.
 	 */
-	private function match( string $route, Compiled_Config $config ): Compiled_Route|null|false {
+	private function match( string $route, Compiled_Config $config ) {
 		foreach ( $config->routes() as $rule ) {
-			$matched = preg_match( $rule->regex, $route );
+			$matched = preg_match( $rule->regex(), $route );
 			if ( 1 === $matched ) {
 				return $rule;
 			}
@@ -448,7 +448,7 @@ final class Cache_Policy {
 				// Once per request: the recorder reads an option, which must not happen on every evaluation.
 				if ( ! self::$regex_failure_recorded ) {
 					self::$regex_failure_recorded = true;
-					Failure_Recorder::record( 'policy', sprintf( 'The pattern of route %s could not be matched: %s', $rule->key, preg_last_error_msg() ), $route, false );
+					Failure_Recorder::record( 'policy', sprintf( 'The pattern of route %s could not be matched: %s', $rule->key, Failure_Recorder::preg_error_message() ), $route, false );
 				}
 				return false;
 			}

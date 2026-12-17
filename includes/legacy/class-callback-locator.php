@@ -142,9 +142,10 @@ final class Callback_Locator {
 	 * @return string|null The normalised path (forward slashes); null for an internal function or a callback that
 	 *                     cannot be resolved.
 	 */
-	public function file( mixed $callback ): ?string {
+	public function file( $callback ): ?string {
 		try {
-			$file = $this->reflect( $callback )?->getFileName();
+			$reflection = $this->reflect( $callback );
+			$file       = null !== $reflection ? $reflection->getFileName() : null;
 		} catch ( \ReflectionException $e ) {
 			unset( $e );
 			return null;
@@ -161,7 +162,7 @@ final class Callback_Locator {
 	 *
 	 * @return string One of {@see self::EARLY}, {@see self::LOAD_ORDER}, {@see self::FALLBACK_ONLY} or {@see self::NOT_ON_HITS}.
 	 */
-	public function classify( mixed $callback, ?string $mu_target ): string {
+	public function classify( $callback, ?string $mu_target ): string {
 		$file = $this->file( $callback );
 		if ( null === $file ) {
 			return self::NOT_ON_HITS;
@@ -209,7 +210,7 @@ final class Callback_Locator {
 	 *
 	 * @throws \ReflectionException When the function, class or method does not exist.
 	 */
-	private function reflect( mixed $callback ): ?\ReflectionFunctionAbstract {
+	private function reflect( $callback ): ?\ReflectionFunctionAbstract {
 		if ( $callback instanceof \Closure ) {
 			return new \ReflectionFunction( $callback );
 		}

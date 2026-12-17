@@ -35,7 +35,7 @@ interface Tag_Provider_Interface {
 	 * @return string[]|null Sorted unique tags, or null to signal that the response must not be stored.
 	 * @phpstan-return list<string>|null
 	 */
-	public function collect( \WP_REST_Request $request, mixed $data ): ?array;
+	public function collect( \WP_REST_Request $request, $data ): ?array;
 
 	/**
 	 * Forget everything collected so far.

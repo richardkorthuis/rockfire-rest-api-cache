@@ -150,7 +150,7 @@ final class Route_Discovery {
 	 *
 	 * @return string
 	 */
-	public static function access_kind( mixed $callback ): string {
+	public static function access_kind( $callback ): string {
 		if ( empty( $callback ) ) {
 			return self::ACCESS_PUBLIC;
 		}
@@ -176,7 +176,7 @@ final class Route_Discovery {
 	 *
 	 * @return string|null Null when the callback is not callable or has no file (an internal function or class).
 	 */
-	private static function code_file( mixed $callback ): ?string {
+	private static function code_file( $callback ): ?string {
 		if ( ! is_callable( $callback ) ) {
 			return null;
 		}
@@ -246,7 +246,7 @@ final class Route_Discovery {
 	 *
 	 * @return list<string>
 	 */
-	private function handler_methods( mixed $methods ): array {
+	private function handler_methods( $methods ): array {
 		if ( is_string( $methods ) ) {
 			$methods = preg_split( '/[\s,]+/', $methods );
 		}

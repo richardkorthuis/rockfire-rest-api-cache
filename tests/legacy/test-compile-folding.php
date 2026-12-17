@@ -373,7 +373,7 @@ class Test_Compile_Folding extends Rfrac_E2e_Test_Case {
 			}
 		);
 
-		$this->assertSame( Bypass_Reason::SKIP_CACHE, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::SKIP_CACHE(), Request_State::decision()->reason );
 		$this->assertSame( '', $h->output );
 		$this->assertSame( 0, $calls, 'The callback did not run on the hit.' );
 		foreach ( $hooks as $hook ) {
@@ -432,7 +432,7 @@ class Test_Compile_Folding extends Rfrac_E2e_Test_Case {
 		$this->assertTrue( $this->compiled()->bypass_all() );
 		$h->request( self::URI );
 		$this->assertFalse( $h->lookup() );
-		$this->assertSame( Bypass_Reason::FILTERED, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::FILTERED(), Request_State::decision()->reason );
 		$this->assertSame( '', $h->output );
 	}
 

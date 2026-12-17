@@ -104,7 +104,7 @@ final class Health {
 	 *
 	 * @return array<mixed>
 	 */
-	public function register_tests( mixed $tests ): array {
+	public function register_tests( $tests ): array {
 		$tests = is_array( $tests ) ? $tests : array();
 		if ( ! isset( $tests['direct'] ) || ! is_array( $tests['direct'] ) ) {
 			$tests['direct'] = array();
@@ -171,7 +171,7 @@ final class Health {
 	 *
 	 * @return array<mixed>
 	 */
-	public function debug_information( mixed $info ): array {
+	public function debug_information( $info ): array {
 		$info = is_array( $info ) ? $info : array();
 
 		$info[ self::DEBUG_SECTION ] = array(
@@ -394,15 +394,21 @@ final class Health {
 	 * @return string
 	 */
 	private function group_label( string $group ): string {
-		return match ( $group ) {
-			Findings::GROUP_IMPORT     => __( 'Import', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_HOOKS      => __( 'Hooks', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_LOAD_ORDER => __( 'Load order', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_ENDPOINTS  => __( 'Endpoints', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_CLASSES    => __( 'Classes', 'rockfire-rest-api-cache' ),
-			Findings::GROUP_NOTICE     => __( 'Notice', 'rockfire-rest-api-cache' ),
-			default                    => $group,
-		};
+		if ( Findings::GROUP_IMPORT === $group ) {
+			return __( 'Import', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_HOOKS === $group ) {
+			return __( 'Hooks', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_LOAD_ORDER === $group ) {
+			return __( 'Load order', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_ENDPOINTS === $group ) {
+			return __( 'Endpoints', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_CLASSES === $group ) {
+			return __( 'Classes', 'rockfire-rest-api-cache' );
+		} elseif ( Findings::GROUP_NOTICE === $group ) {
+			return __( 'Notice', 'rockfire-rest-api-cache' );
+		}
+
+		return $group;
 	}
 
 	/**
@@ -413,14 +419,19 @@ final class Health {
 	 * @return string
 	 */
 	private function status_label( string $status ): string {
-		return match ( $status ) {
-			Finding::IMPORTED    => __( 'imported', 'rockfire-rest-api-cache' ),
-			Finding::KEPT        => __( 'kept', 'rockfire-rest-api-cache' ),
-			Finding::ADJUSTED    => __( 'adjusted', 'rockfire-rest-api-cache' ),
-			Finding::SKIPPED     => __( 'skipped', 'rockfire-rest-api-cache' ),
-			Finding::UNSUPPORTED => __( 'unsupported', 'rockfire-rest-api-cache' ),
-			default              => $status,
-		};
+		if ( Finding::IMPORTED === $status ) {
+			return __( 'imported', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::KEPT === $status ) {
+			return __( 'kept', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::ADJUSTED === $status ) {
+			return __( 'adjusted', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::SKIPPED === $status ) {
+			return __( 'skipped', 'rockfire-rest-api-cache' );
+		} elseif ( Finding::UNSUPPORTED === $status ) {
+			return __( 'unsupported', 'rockfire-rest-api-cache' );
+		}
+
+		return $status;
 	}
 
 	/**
@@ -431,13 +442,17 @@ final class Health {
 	 * @return string
 	 */
 	private function state_label( string $state ): string {
-		return match ( $state ) {
-			Constant_Fallback::STATE_HONOURED  => __( 'honoured', 'rockfire-rest-api-cache' ),
-			Constant_Fallback::STATE_SHADOWED  => __( 'shadowed', 'rockfire-rest-api-cache' ),
-			Constant_Fallback::STATE_INVALID   => __( 'invalid', 'rockfire-rest-api-cache' ),
-			Constant_Fallback::STATE_NO_EFFECT => __( 'no effect', 'rockfire-rest-api-cache' ),
-			default                            => $state,
-		};
+		if ( Constant_Fallback::STATE_HONOURED === $state ) {
+			return __( 'honoured', 'rockfire-rest-api-cache' );
+		} elseif ( Constant_Fallback::STATE_SHADOWED === $state ) {
+			return __( 'shadowed', 'rockfire-rest-api-cache' );
+		} elseif ( Constant_Fallback::STATE_INVALID === $state ) {
+			return __( 'invalid', 'rockfire-rest-api-cache' );
+		} elseif ( Constant_Fallback::STATE_NO_EFFECT === $state ) {
+			return __( 'no effect', 'rockfire-rest-api-cache' );
+		}
+
+		return $state;
 	}
 
 	/**

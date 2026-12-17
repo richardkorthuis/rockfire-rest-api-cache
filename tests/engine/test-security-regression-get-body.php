@@ -95,7 +95,7 @@ class Test_Security_Regression_Get_Body extends Rfrac_E2e_Test_Case {
 		$this->assertFalse( $h->lookup(), 'The primed entry is not served to a GET with a body.' );
 		$this->assertSame( '', $h->output );
 		$this->assertSame( array(), $h->headers );
-		$this->assertSame( Bypass_Reason::BODY, Request_State::decision()->reason );
+		$this->assertSame( Bypass_Reason::BODY(), Request_State::decision()->reason );
 
 		$this->empty_tables();
 		$h->request( self::URI, $server, array(), 'GET', $body, $content_type );
@@ -245,7 +245,7 @@ class Test_Security_Regression_Get_Body extends Rfrac_E2e_Test_Case {
 			$this->policy(),
 			new Repository(),
 			new Null_Tag_Provider(),
-			Compiled_Config::load( ... ),
+			\Closure::fromCallable( array( Compiled_Config::class, 'load' ) ),
 			static fn( Compiled_Config $config ): Request_Context => Request_Context::from_globals( $config->rest_prefix(), $config->vary_cookie_names(), $config->request_header_names() ),
 			null,
 			null,
@@ -330,7 +330,7 @@ class Test_Security_Regression_Get_Body extends Rfrac_E2e_Test_Case {
 		$response = $this->capture_dispatch( $request );
 
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'Nothing is stored.' );
-		$this->assert_marked_bypass( $response, Bypass_Reason::CREDENTIALS );
+		$this->assert_marked_bypass( $response, Bypass_Reason::CREDENTIALS() );
 		$this->assertNoFailures();
 	}
 
@@ -363,7 +363,7 @@ class Test_Security_Regression_Get_Body extends Rfrac_E2e_Test_Case {
 			$response = $this->capture_dispatch( $request );
 
 			$this->assertSame( 0, Rfrac_Entry_Fixtures::count(), 'Nothing is stored for the body ' . $body );
-			$this->assert_marked_bypass( $response, Bypass_Reason::BODY );
+			$this->assert_marked_bypass( $response, Bypass_Reason::BODY() );
 		}
 
 		// An empty body is no body.
@@ -386,7 +386,7 @@ class Test_Security_Regression_Get_Body extends Rfrac_E2e_Test_Case {
 		$response = $this->capture_dispatch( $request );
 
 		$this->assertSame( 0, Rfrac_Entry_Fixtures::count() );
-		$this->assert_marked_bypass( $response, Bypass_Reason::CONTEXT );
+		$this->assert_marked_bypass( $response, Bypass_Reason::CONTEXT() );
 	}
 
 	/**

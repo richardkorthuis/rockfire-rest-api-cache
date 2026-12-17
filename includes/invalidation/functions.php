@@ -37,12 +37,16 @@ defined( 'ABSPATH' ) || exit;
  *
  * @since 1.0.0
  *
- * @param string|string[] $tags One tag, tags separated by commas or whitespace, or an array of tags.
- * @phpstan-param string|list<string> $tags
+ * @param string|string[] $tags One tag, tags separated by commas or whitespace, or an array of tags. Any other type is reported with `_doing_it_wrong()` and nothing is flushed.
+ * @phpstan-param mixed $tags
  *
  * @return int Number of cache entries flushed; 0 when no valid tag was given (an empty list is not reported, an invalid tag is).
  */
-function rfrac_flush_tag( string|array $tags ): int {
+function rfrac_flush_tag( $tags ): int {
+	if ( ! is_string( $tags ) && ! is_array( $tags ) ) {
+		_doing_it_wrong( __FUNCTION__, esc_html__( 'The tags must be a string or an array of strings.', 'rockfire-rest-api-cache' ), '1.2.0' );
+		return 0;
+	}
 	$api = Api::get();
 	if ( null === $api ) {
 		_doing_it_wrong( __FUNCTION__, 'The Rockfire – REST API Cache plugin is not loaded yet; call this function from plugins_loaded or later.', '1.0.0' );
@@ -167,12 +171,16 @@ function rfrac_flush_all(): int {
  *
  * @since 1.0.0
  *
- * @param string|string[] $tags One tag, tags separated by commas or whitespace, or an array of tags.
- * @phpstan-param string|list<string> $tags
+ * @param string|string[] $tags One tag, tags separated by commas or whitespace, or an array of tags. Any other type is reported with `_doing_it_wrong()` and no tag is added.
+ * @phpstan-param mixed $tags
  *
  * @return bool True when the tags were added; false (with `_doing_it_wrong()`) outside a main REST dispatch or without a valid tag, and false when the tags could not be added because the tag limit was exceeded.
  */
-function rfrac_tag_response( string|array $tags ): bool {
+function rfrac_tag_response( $tags ): bool {
+	if ( ! is_string( $tags ) && ! is_array( $tags ) ) {
+		_doing_it_wrong( __FUNCTION__, esc_html__( 'The tags must be a string or an array of strings.', 'rockfire-rest-api-cache' ), '1.2.0' );
+		return false;
+	}
 	$api = Api::get();
 	if ( null === $api ) {
 		_doing_it_wrong( __FUNCTION__, 'The Rockfire – REST API Cache plugin is not loaded yet; call this function from plugins_loaded or later.', '1.0.0' );

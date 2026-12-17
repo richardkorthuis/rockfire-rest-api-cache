@@ -577,7 +577,7 @@ class Command extends \WP_CLI_Command {
 	 *
 	 * @return int|\WP_Error Number of flushed entries.
 	 */
-	private function flush_selected( string $selector, string $value ): int|\WP_Error {
+	private function flush_selected( string $selector, string $value ) {
 		switch ( $selector ) {
 			case 'tag':
 				return $this->cache->flush_tag( $value );
@@ -664,7 +664,7 @@ class Command extends \WP_CLI_Command {
 	 *
 	 * @return string
 	 */
-	private function cell( mixed $value ): string {
+	private function cell( $value ): string {
 		if ( is_bool( $value ) ) {
 			return $value ? 'yes' : 'no';
 		}
