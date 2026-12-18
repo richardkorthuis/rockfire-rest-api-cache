@@ -250,6 +250,16 @@ class Test_Repository extends Rfrac_Test_Case {
 		$this->assertSame( 'new', $this->repo->find_active( hash( 'sha256', 'k' ), $this->now() )['payload'] );
 	}
 
+	public function test_upsert_refresh_returns_its_own_id_after_another_insert(): void {
+		$first = $this->repo->upsert_entry( $this->row() );
+		$other = $this->repo->upsert_entry( $this->row( array( 'cache_key' => hash( 'sha256', 'other' ) ) ) );
+		$this->assertGreaterThan( 0, $other );
+		$this->assertNotSame( $first, $other );
+
+		$this->assertSame( $first, $this->repo->upsert_entry( $this->row( array( 'payload' => 'new' ) ) ), 'A refresh returns the id of its own row, not that of the last insert.' );
+		$this->assertSame( 2, Rfrac_Entry_Fixtures::count() );
+	}
+
 	/**
 	 * Whether the payload column of an entry is SQL NULL, read straight from the table (not through the Repository).
 	 *

@@ -4,7 +4,7 @@ Tags: cache, rest api, performance, headless, api
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -312,6 +312,9 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 
 == Changelog ==
 
+= 1.2.1 =
+* Fixes storing responses on sites that run on SQLite, such as WordPress Playground and WordPress Studio: every response was bypassed with the reason `error` instead of being cached.
+
 = 1.2.0 =
 * Runs on PHP 7.4 and later; it required PHP 8.1 before. Caching behavior, settings and stored entries are unchanged.
 * `rfrac_flush_tag()` and `rfrac_tag_response()` now report a tags argument that is not a string or an array of strings with a `_doing_it_wrong()` notice and flush or tag nothing, instead of throwing a `TypeError`.
@@ -342,6 +345,9 @@ Please report security bugs found in the source code of the Rockfire – REST AP
 * Built from WP REST Cache 2026.3.1 (GPLv3): imports its settings on request, keeps its public classes and hooks working while it is absent, and pauses caching while it is active.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Fixes caching on sites that run on SQLite, such as WordPress Playground and WordPress Studio. No changes on MySQL or MariaDB.
 
 = 1.2.0 =
 Lowers the minimum PHP version to 7.4. No changes to caching behavior.

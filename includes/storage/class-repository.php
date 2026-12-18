@@ -314,14 +314,22 @@ final class Repository {
 				ON DUPLICATE KEY UPDATE url_hash = VALUES(url_hash), route = VALUES(route), rule_key = VALUES(rule_key),
 					request = VALUES(request), method = VALUES(method), payload = VALUES(payload), headers = VALUES(headers),
 					size = VALUES(size), created_at = VALUES(created_at), expires_at = VALUES(expires_at),
-					last_hit_at = VALUES(last_hit_at), state = 1, flushed_at = NULL, id = LAST_INSERT_ID(id)',
+					last_hit_at = VALUES(last_hit_at), state = 1, flushed_at = NULL',
 				$values
 			)
 		);
 		if ( false === $result ) {
 			return 0;
 		}
-		return (int) $wpdb->insert_id;
+
+		// The id is read back by its unique cache key rather than taken from `insert_id`: after a refresh MySQL only reports
+		// the id through `LAST_INSERT_ID(id)`, which SQLite (WordPress Playground, Studio) does not know, and SQLite leaves
+		// `insert_id` at the id of an earlier insert.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own cache tables have no WordPress API, and their rows are the cache, so they are not object-cached.
+		$id = $wpdb->get_var(
+			$wpdb->prepare( 'SELECT id FROM %i WHERE cache_key = %s LIMIT 1', $this->entries_table(), (string) ( $row['cache_key'] ?? '' ) )
+		);
+		return null === $id ? 0 : (int) $id;
 	}
 
 	/**

@@ -1,0 +1,75 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Rockfire – REST API Cache",
+		"description": "Opens the cached responses of a demo site whose REST API cache was filled by anonymous requests.",
+		"author": "rockfire",
+		"categories": [
+			"Performance"
+		]
+	},
+	"landingPage": "/wp-admin/admin.php?page=rfrac-caches",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"steps": [
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "rockfire-rest-api-cache"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"permalink_structure": "/%postname%/"
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\nrequire '/wordpress/wp-load.php';\n$news   = wp_insert_term( 'News', 'category' );\n$guides = wp_insert_term( 'Guides', 'category' );\n$posts  = [\n\t[ 'Headless WordPress in practice', 'How a decoupled front end reads posts, pages and terms from the REST API.', $guides, [ 'headless', 'rest api' ] ],\n\t[ 'Release notes', 'What changed in the latest release of the site.', $news, [ 'release' ] ],\n\t[ 'Caching REST responses', 'Repeated anonymous GET requests are served from the cache until the content they contain changes.', $guides, [ 'rest api', 'performance' ] ],\n\t[ 'Welcome to the demo', 'Edit this post and watch its cached responses disappear from REST API Cache → Caches.', $news, [ 'demo' ] ],\n];\nforeach ( $posts as $i => $post ) {\n\twp_insert_post(\n\t\t[\n\t\t\t'post_title'    => $post[0],\n\t\t\t'post_content'  => '<!-- wp:paragraph --><p>' . $post[1] . '</p><!-- /wp:paragraph -->',\n\t\t\t'post_status'   => 'publish',\n\t\t\t'post_date'     => gmdate( 'Y-m-d H:i:s', time() - ( count( $posts ) - $i ) * HOUR_IN_SECONDS ),\n\t\t\t'post_category' => [ (int) $post[2]['term_id'] ],\n\t\t\t'tags_input'    => $post[3],\n\t\t]\n\t);\n}\nfile_put_contents( '/tmp/rfrac-preview-home', home_url( '/' ) );\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/posts';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/posts', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/posts?per_page=2';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/posts?per_page=2', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/pages';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/pages', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/categories';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/categories', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/tags';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/tags', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\n// Each runPHP step is a separate PHP request: this one is an anonymous GET of the REST API, so its response is cached\n// under the same host and scheme as the requests of the browser.\n$home = parse_url( (string) file_get_contents( '/tmp/rfrac-preview-home' ) );\n$port = isset( $home['port'] ) ? (int) $home['port'] : ( 'https' === $home['scheme'] ? 443 : 80 );\n$_SERVER['HTTP_HOST']      = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );\n$_SERVER['SERVER_NAME']    = $home['host'];\n$_SERVER['SERVER_PORT']    = $port;\n$_SERVER['REQUEST_METHOD'] = 'GET';\n$_SERVER['REQUEST_URI']    = '/wp-json/wp/v2/users';\n$_SERVER['QUERY_STRING']   = (string) parse_url( '/wp-json/wp/v2/users', PHP_URL_QUERY );\nparse_str( $_SERVER['QUERY_STRING'], $_GET );\nif ( 'https' === $home['scheme'] ) {\n\t$_SERVER['HTTPS'] = 'on';\n} else {\n\tunset( $_SERVER['HTTPS'] );\n}\n$_COOKIE = [];\nob_start();\nrequire '/wordpress/index.php';\nob_end_clean();\n"
+		},
+		{
+			"step": "writeFile",
+			"path": "/wordpress/wp-content/mu-plugins/rfrac-preview-notice.php",
+			"data": "<?php\n/**\n * Plugin Name: REST API Cache preview notice\n * Description: Explains the WordPress Playground preview of Rockfire – REST API Cache.\n */\n\nadd_action(\n\t'admin_notices',\n\tstatic function () {\n\t\tif ( ! current_user_can( 'manage_options' ) || false === strpos( (string) ( $_GET['page'] ?? '' ), 'rfrac' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended\n\t\t\treturn;\n\t\t}\n\t\techo '<div class=\"notice notice-info\"><p><strong>Welcome to the preview.</strong> Before you logged in, this site sent a few anonymous REST API requests, so the cache already holds their responses. You are logged in now, so your own REST API requests bypass the cache (the <code>X-Rfrac-Cache</code> header says <code>BYPASS</code>).</p><p>Try it: edit or trash a post under Posts, then come back to Caches. The responses that contained the post are flushed; the others stay. Routes, Settings and Tools show the rest of the plugin.</p></div>';\n\t}\n);\n"
+		},
+		{
+			"step": "login",
+			"username": "admin"
+		}
+	]
+}
